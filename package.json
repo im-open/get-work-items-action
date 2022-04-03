@@ -1,0 +1,54 @@
+{
+  "name": "get-work-items",
+  "version": "1.0.0",
+  "description": "Gets list of work items from PR and commits",
+  "main": "index.js",
+  "scripts": {
+    "prepare": "husky install",
+    "start": "npm install && npm run build",
+    "build": "esbuild ./src --outfile=dist/index.js --bundle --platform=node --sourcemap",
+    "test": "jest .",
+    "test:watch": "jest . --watch",
+    "format": "prettier --write **/*.js",
+    "format-check": "prettier --check **/*.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint --fix .",
+    "all": "npm run lint:fix && npm run format && npm run build"
+  },
+  "keywords": [
+    "GitHub",
+    "Actions",
+    "JavaScript"
+  ],
+  "author": "Brady Clifford",
+  "license": "ISC",
+  "lint-staged": {
+    "*.{js,ts}": [
+      "eslint --fix"
+    ],
+    "*.{js,yml,json,ts,md}": [
+      "prettier --write"
+    ],
+    "*.{yml,yaml}": [
+      "yamllint"
+    ]
+  },
+  "dependencies": {
+    "@actions/core": "^1.6"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.17",
+    "@babel/preset-env": "^7.16",
+    "@babel/preset-typescript": "^7.16",
+    "@typescript-eslint/eslint-plugin": "^5.12",
+    "@typescript-eslint/parser": "^5.12",
+    "babel-jest": "^27.5",
+    "esbuild": "^0.14",
+    "eslint": "^8.11",
+    "husky": "^6.0.0",
+    "jest": "^27.5",
+    "lint-staged": "^12.3",
+    "prettier": "^2.5",
+    "yaml-lint": "^1.2"
+  }
+}
