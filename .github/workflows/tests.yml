@@ -66,6 +66,7 @@ jobs:
       - name: Should output work item to env. vars
         uses: ./ # Uses an action in the root directory
         with:
+          create-env-variable: true
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
             item and removes its duplicates ENIFP-1234.

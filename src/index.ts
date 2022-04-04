@@ -20,13 +20,12 @@ async function run() {
     if (!patternInput?.trim()) throw new TypeError('pattern cannot be empty');
 
     const pattern = new RegExp(
-      // patternInput.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') || // $& means the whole
-      WORK_ITEM_PATTERN,
+      patternInput.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') || // $& means the whole
+        WORK_ITEM_PATTERN,
       'g'
     );
 
     console.log(pattern);
-    console.log(contextInput);
 
     // Contexts is ordered by highest priority
     const contexts = contextInput

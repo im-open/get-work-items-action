@@ -6629,9 +6629,8 @@ async function run() {
   try {
     if (!patternInput?.trim())
       throw new TypeError("pattern cannot be empty");
-    const pattern = new RegExp(WORK_ITEM_PATTERN, "g");
+    const pattern = new RegExp(patternInput.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") || WORK_ITEM_PATTERN, "g");
     console.log(pattern);
-    console.log(contextInput);
     const contexts = contextInput ? [contextInput] : await getContextsFromPullRequest(token, { includeCommits });
     const workItems = processWorkItems(contexts, pattern);
     if (!workItems.length) {

@@ -49,7 +49,7 @@ jobs:
   jobname:
     runs-on: ubuntu-latest
     steps:
-      - name: Get work items
+      - name: Get work items from passed in context
         uses: im-enrollment/get-work-items@latest
         with:
           context: 'WE-1234: PR Title Example'
@@ -59,6 +59,9 @@ jobs:
         env.PRIMARY_WORK_ITEM = 'WE-1234'
         outputs.primary = 'WE-1234'
         outputs.result = '["WE-1234"]'
+
+      - name: Get work items from PR
+        uses: im-enrollment/get-work-items@latest
 ```
 
 > See workflow automated test for more examples
