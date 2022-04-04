@@ -25,22 +25,22 @@ Within the description of the PR, identifies multiple work items.
 
 ## Inputs
 
-| Parameter | Is Required | Default | Description |
-| ----------| ----------- | ------- | ------------|
-| `context` | false | | Identify work items in context instead of the current PR context. |
-| `github-token`| false | | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts |
-| `pattern` | false | `\b[a-zA-Z]+-\d+\b` | Regular expression used in identifying work items. |
-| `to-delimited-list` | false | `false` | Set output result to delimited list. |
-| `list-delimiter` | false | `false` |Seperate work items with this delimiter. |
-| `create-env-variable` | false | `false` | Create environment variable `IDENTIFIED_WORK_ITEM` with the primary work item. |
-| `include-commits` | false | `false` | Include search for work items in commits found within the PR. |
+| Parameter             | Is Required | Default             | Description                                                                                             |
+| --------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `context`             | false       |                     | Identify work items in context instead of the current PR context.                                       |
+| `github-token`        | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts |
+| `pattern`             | false       | `\b[a-zA-Z]+-\d+\b` | Regular expression used in identifying work items.                                                      |
+| `to-delimited-list`   | false       | `false`             | Set output result to delimited list.                                                                    |
+| `list-delimiter`      | false       | `false`             | Seperate work items with this delimiter.                                                                |
+| `create-env-variable` | false       | `false`             | Create environment variable `IDENTIFIED_WORK_ITEM` with the primary work item.                          |
+| `include-commits`     | false       | `false`             | Include search for work items in commits found within the PR.                                           |
 
 ## Outputs
 
-| Output | Description |
-| ------ | ----------- |
-| `result`| List of work items ordered by priority |
-| `primary`| Highest prioritized work item |
+| Output    | Description                            |
+| --------- | -------------------------------------- |
+| `result`  | List of work items ordered by priority |
+| `primary` | Highest prioritized work item          |
 
 ## Usage Examples
 
@@ -52,18 +52,20 @@ jobs:
       - name: Get work items
         uses: im-enrollment/get-work-items@latest
         with:
-          context: 'WE-12345: PR Title Example'
+          context: 'WE-1234: PR Title Example'
+          create-env-variable: true
 
-        # Step Output Vars
-        outputs.primary = 'WE-12345'
-        outputs.result = '["WE-12345"]'
+        # Step variables
+        env.PRIMARY_WORK_ITEM = 'WE-1234'
+        outputs.primary = 'WE-1234'
+        outputs.result = '["WE-1234"]'
 ```
 
 > See workflow automated test for more examples
 
 ### Reusable Workflows
 
-TBD.  Reusable workflows that:
+TBD. Reusable workflows that:
 
 1. References this action in transitioning a Jira ticket during a successful deployment.
 1. Verifies a Jira ticket exists and has the correct properties

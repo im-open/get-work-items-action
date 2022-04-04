@@ -4,7 +4,7 @@ on:
     paths:
       - '.github/workflows/tests.yml'
       - 'dist/**'
-      - '/src/processs.test.js'
+      - '/src/*.test.js'
       - 'action.yml'
 
   workflow_dispatch:
@@ -45,103 +45,56 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      - name: Should compute single part exporting env. vars
+      - name: Should find work item in context provided
+        id: find-in-context
         uses: ./ # Uses an action in the root directory
         with:
-          caller-name: stage
+          context: |
+            This is a test with ENIFP-1234, to see if it finds the work 
+            item and removes its duplicates ENIFP-1234.
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-context.outputs) }}"
 
       - name: Assert
         if: >-
           ${{ 
-            env.CALLER_NAME != 'stage'
-            || env.CALLER_CANONICAL_NAME != 'stage.primary.concrete'
-            || env.CALLER_IDENTIFIER != 'stage'
-            || env.CALLER_CANONICAL_IDENTIFIER != 'stage.primary'
-            || env.CALLER_ENV_SCOPE != 'stage'
-            || env.CALLER_SITE_SCOPE != 'primary'
-            || env.CALLER_TARGET_SCOPE != 'concrete'
-            || env.CALLER_SCOPES != 'stage'
-            || env.CALLER_CANONICAL_SCOPES != 'stage,primary,concrete'
-            || env.ENVIRONMENT_ABBREVIATION != 'stage'
+            steps.find-in-context.outputs.primary != 'ENIFP-1234'
+            && steps.find-in-context.outputs.result != '["ENIFP-1234"]'
           }}
         run: exit 1
 
-      - name: Should compute double part exporting output vars
+      - name: Should output work item to env. vars
         uses: ./ # Uses an action in the root directory
-        id: test-output
         with:
-          caller-name: qa.pseudo
-          create-output-variables: true
-          create-env-variables: false
-
-      - run: echo "Test Output - ${{ toJSON(steps.test-output.outputs) }}"
+          context: |
+            This is a test with ENIFP-1234, to see if it finds the work 
+            item and removes its duplicates ENIFP-1234.
 
       - name: Assert
         if: >-
           ${{ 
-            steps.test-output.outputs.name != 'qa.pseudo'
-            || steps.test-output.outputs.canonicalName != 'qa.primary.pseudo'
-            || steps.test-output.outputs.identifier != 'qa'
-            || steps.test-output.outputs.canonicalIdentifier != 'qa.primary'
-            || steps.test-output.outputs.env != 'qa'
-            || steps.test-output.outputs.site != 'primary'
-            || steps.test-output.outputs.target != 'pseudo'
+            env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
           }}
         run: exit 1
 
-      - name: Should compute with different delimiters
+      - name: Should find multiple work items in context provided
+        id: find-many-in-context
         uses: ./ # Uses an action in the root directory
-        id: test-delimiter
         with:
-          caller-name: qa-pseudo
-          create-output-variables: true
-          create-env-variables: false
-          scope-delimiter: '-'
-          scope-output-delimiter: '_'
+          context: |
+            This is a test with ENIFP-1234, to see if it finds the work 
+            item and removes its duplicates ENIFP-1234.
 
-      - run: echo "Test Output - ${{ toJSON(steps.test-delimiter.outputs) }}"
+            But then we have another WE-11111.
+
+            And WE-132abc should not count.
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-many-in-context.outputs) }}"
 
       - name: Assert
         if: >-
           ${{ 
-            steps.test-delimiter.outputs.name != 'qa_pseudo'
-            || steps.test-delimiter.outputs.canonicalName != 'qa_primary_pseudo'
-            || steps.test-delimiter.outputs.identifier != 'qa'
-            || steps.test-delimiter.outputs.canonicalIdentifier != 'qa_primary'
-            || steps.test-delimiter.outputs.env != 'qa'
-            || steps.test-delimiter.outputs.site != 'primary'
-            || steps.test-delimiter.outputs.target != 'pseudo'
-          }}
-        run: exit 1
-
-      - name: Should compute with passed in scope group types
-        uses: ./ # Uses an action in the root directory
-        with:
-          caller-name: prod.pseudo
-          scope-group-types: |
-            {
-              "location": {
-                "default": "primary",
-                "scopes": ["primary", "secondary"]
-              },
-              "target": {
-                "default": "concrete",
-                "scopes": ["concrete", "pseudo"]
-              }
-            }
-
-      - name: Assert
-        if: >-
-          ${{ 
-            env.CALLER_NAME != 'prod.pseudo'
-            || env.CALLER_CANONICAL_NAME != 'prod.primary.pseudo'
-            || env.CALLER_IDENTIFIER != 'prod'
-            || env.CALLER_CANONICAL_IDENTIFIER != 'prod.primary'
-            || env.CALLER_ENV_SCOPE != 'prod'
-            || env.CALLER_LOCATION_SCOPE != 'primary'
-            || env.CALLER_TARGET_SCOPE != 'pseudo'
-            || env.CALLER_SCOPES != 'prod,pseudo'
-            || env.CALLER_CANONICAL_SCOPES != 'prod,primary,pseudo'
-            || env.ENVIRONMENT_ABBREVIATION != 'prod'
+            steps.find-many-in-context.outputs.primary != 'ENIFP-1234'
+            && steps.find-many-in-context.outputs.result != '["ENIFP-1234","WE-11111"]'
           }}
         run: exit 1

@@ -3,7 +3,7 @@ import * as core from '@actions/core';
 import getContextsFromPullRequest, { IContext } from './contexts';
 import processWorkItems, { WORK_ITEM_PATTERN } from './process';
 
-const ENV_VAR_WORK_ITEM_NAME = 'IDENTIFIED_WORK_ITEM';
+const ENV_VAR_WORK_ITEM_NAME = 'PRIMARY_WORK_ITEM';
 
 const token = core.getInput('github-token');
 const contextInput = core.getInput('context');

@@ -6615,7 +6615,7 @@ function processWorkItems(contexts, pattern) {
 }
 
 // src/index.ts
-var ENV_VAR_WORK_ITEM_NAME = "IDENTIFIED_WORK_ITEM";
+var ENV_VAR_WORK_ITEM_NAME = "PRIMARY_WORK_ITEM";
 var token = core2.getInput("github-token");
 var contextInput = core2.getInput("context");
 var patternInput = core2.getInput("pattern");
