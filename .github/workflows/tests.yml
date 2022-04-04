@@ -119,5 +119,5 @@ jobs:
       - run: echo "Test Output - ${{ toJSON(steps.find-in-context.outputs) }}"
 
       - name: Assert
-        if: steps.find-in-context.outputs.result.contains('ENIFP-1234')
+        if: constains(steps.find-in-context.outputs.result, 'ENIFP-1234')
         run: exit 1
