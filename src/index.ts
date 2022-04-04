@@ -1,8 +1,7 @@
-import { Commit } from '@octokit/webhooks-definitions/schema';
 // https://www.npmjs.com/package/@actions/core
 import * as core from '@actions/core';
 import getContextsFromPullRequest, { IContext } from './contexts';
-import { identifyWorkItems, reduceWorkItems, WORK_ITEM_PATTERN } from './process';
+import processWorkItems, { WORK_ITEM_PATTERN } from './process';
 
 const ENV_VAR_WORK_ITEM_NAME = 'IDENTIFIED_WORK_ITEM';
 
@@ -14,8 +13,7 @@ const createEnvVariable = core.getBooleanInput('create-env-variable');
 const isResultDelimitedList = core.getBooleanInput('to-delimited-list');
 const includeCommits = core.getBooleanInput('include-commits');
 
-if (!contextInput && !token)
-  core.setFailed('GitHub token is required when context is empty');
+if (!contextInput && !token) core.setFailed('GitHub token is required when context is empty');
 
 async function run() {
   try {
@@ -24,14 +22,13 @@ async function run() {
 
     // Contexts is ordered by highest priority
     const contexts = contextInput
-      ? <IContext>{priority: 0, value: contextInput}
-      : (await getContextsFromPullRequest(token, { includeCommits }));
+      ? [contextInput as IContext]
+      : await getContextsFromPullRequest(token, { includeCommits });
 
-    const identifiedWorkItems = contexts.commits?.flatMap(context => identifiedWorkItems(context, pattern));
-    const workItems = reduceWorkItems(identifiedWorkItems);
+    const workItems = processWorkItems(contexts, pattern);
 
     if (!workItems.length) {
-      core.warning('No work items found in context')
+      core.warning('No work items found in context');
       return;
     }
 
