@@ -99,3 +99,25 @@ jobs:
             && steps.find-many-in-context.outputs.result != '["ENIFP-1234","WE-11111"]'
           }}
         run: exit 1
+
+  integrations-pr:
+    if: github.event_name == 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        operating-system: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.operating-system }}
+
+    steps:
+      - name: Checkout Action
+        uses: actions/checkout@v3
+
+      - name: Should find work item in PR context
+        id: find-in-context
+        uses: ./ # Uses an action in the root directory
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-context.outputs) }}"
+
+      - name: Assert
+        if: steps.find-in-context.outputs.result.contains('ENIFP-1234')
+        run: exit 1
