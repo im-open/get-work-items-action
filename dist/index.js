@@ -6597,7 +6597,7 @@ async function getContextsFromPullRequest(token2, { includeCommits: includeCommi
 }
 
 // src/process.ts
-var WORK_ITEM_PATTERN = "\b[a-zA-Z]+-d+\b";
+var WORK_ITEM_PATTERN = "\\b[a-zA-Z]+-\\d+\\b";
 function identifyWorkItems(context2, pattern) {
   if (!pattern)
     throw new TypeError("Missing pattern");
