@@ -3,7 +3,7 @@ import { IContext } from './contexts';
 
 export type IWorkItem = string;
 
-const WORK_ITEM_PATTERN = '\b[a-zA-Z]+-d+\b';
+const WORK_ITEM_PATTERN = '\\b[a-zA-Z]+-\\d+\\b';
 
 function identifyWorkItems(context: IContext, pattern: RegExp): Array<IWorkItem> {
   if (!pattern) throw new TypeError('Missing pattern');
