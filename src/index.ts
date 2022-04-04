@@ -20,8 +20,8 @@ async function run() {
     if (!patternInput?.trim()) throw new TypeError('pattern cannot be empty');
 
     const pattern = new RegExp(
-      patternInput.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') || // $& means the whole
-        WORK_ITEM_PATTERN,
+      // patternInput.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') || // $& means the whole
+      WORK_ITEM_PATTERN,
       'g'
     );
 
