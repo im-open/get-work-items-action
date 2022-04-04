@@ -1,0 +1,114 @@
+# Get work items
+
+Parses out work items from PR title, description and its branches's comments. If more than one work items exists, prioritizes them by order of repetition.
+
+## Pattern
+
+Within the PR title, identifies one work item.
+
+```
+WE-1234: My Title
+```
+
+Within the description of the PR, identifies multiple work items.
+
+## Index
+
+- [Inputs](#inputs)
+- [Outputs](#outputs)
+- [Usage Examples](#usage-examples)
+- [Contributing](#contributing)
+  - [Recompiling](#recompiling)
+  - [Incrementing the Version](#incrementing-the-version)
+- [Code of Conduct](#code-of-conduct)
+- [License](#license)
+
+## Inputs
+
+| Parameter | Is Required | Default | Description |
+| ----------| ----------- | ------- | ------------|
+| `context` | false | | Identify work items in context instead of the current PR context. |
+| `github-token`| false | | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts |
+| `pattern` | false | `\b[a-zA-Z]+-\d+\b` | Regular expression used in identifying work items. |
+| `to-delimited-list` | false | `false` | Set output result to delimited list. |
+| `list-delimiter` | false | `false` |Seperate work items with this delimiter. |
+| `create-env-variable` | false | `false` | Create environment variable `IDENTIFIED_WORK_ITEM` with the primary work item. |
+| `include-commits` | false | `false` | Include search for work items in commits found within the PR. |
+
+## Outputs
+
+| Output | Description |
+| ------ | ----------- |
+| `result`| List of work items ordered by priority |
+| `primary`| Highest prioritized work item |
+
+## Usage Examples
+
+```yml
+jobs:
+  jobname:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get work items
+        uses: im-enrollment/get-work-items@latest
+        with:
+          context: 'WE-12345: PR Title Example'
+
+        # Step Output Vars
+        outputs.primary = 'WE-12345'
+        outputs.result = '["WE-12345"]'
+```
+
+> See workflow automated test for more examples
+
+### Reusable Workflows
+
+TBD.  Reusable workflows that:
+
+1. References this action in transitioning a Jira ticket during a successful deployment.
+1. Verifies a Jira ticket exists and has the correct properties
+
+## Contributing
+
+When creating new PRs please ensure:
+
+1. The action has been recompiled. See the [Recompiling](#recompiling) section below for more details.
+2. For major or minor changes, at least one of the commit messages contains the appropriate `+semver:` keywords listed under [Incrementing the Version](#incrementing-the-version).
+3. The `README.md` example has been updated with the new version. See [Incrementing the Version](#incrementing-the-version).
+4. The action code does not contain sensitive information.
+
+### Recompiling
+
+If changes are made to the action's code in this repository, or its dependencies, you will need to re-compile the action.
+
+```sh
+# Installs dependencies and bundles the code
+npm start
+
+# Bundle the code (if dependencies are already installed)
+npm run build
+```
+
+These commands utilize [esbuild](https://esbuild.github.io/getting-started/#bundling-for-node) to bundle the action and
+its dependencies into a single file located in the `dist` folder.
+
+### Incrementing the Version
+
+This action uses [git-version-lite] to examine commit messages to determine whether to perform a major, minor or patch increment on merge. The following table provides the fragment that should be included in a commit message to active different increment strategies.
+| Increment Type | Commit Message Fragment |
+| -------------- | ------------------------------------------- |
+| major | +semver:breaking |
+| major | +semver:major |
+| minor | +semver:feature |
+| minor | +semver:minor |
+| patch | _default increment type, no comment needed_ |
+
+## Code of Conduct
+
+This project has adopted the [im-open's Code of Conduct](https://github.com/im-open/.github/blob/main/CODE_OF_CONDUCT.md).
+
+## License
+
+Copyright &copy; 2022, Extend Health, LLC. Code released under the [MIT license](LICENSE).
+
+[git-version-lite]: https://github.com/im-open/git-version-lite

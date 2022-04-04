@@ -1,0 +1,43 @@
+name: Get work items
+author: Brady Clifford
+description: Parses out work items from PR title, description and its branches's comments
+# https://github.com/actions/javascript-action
+
+inputs:
+  context:
+    description: Identify work items in context instead of the current PR context
+    required: false
+    default: 'false'
+
+  pattern:
+    description: Pattern used to identify work items
+    required: true
+    default: \b[a-zA-Z]+-\d+\b
+
+  to-delimited-list:
+    description: Set output result to delimited list
+    required: false
+    default: 'false'
+
+  list-delimiter:
+    description: Seperate work items with this delimiter
+    required: false
+    default: ','
+
+  create-env-variable:
+    description: Create environment variable IDENTIFIED_WORK_ITEM with the primary work item
+    required: false
+    default: 'false'
+
+  include-commits:
+    description: Include search for work items in commits found within the PR
+    required: false
+    default: 'false'
+
+  github-token:
+    required: false
+    description: The GitHub token for interacting with the repository
+
+runs:
+  using: 'node16'
+  main: 'dist/index.js'
