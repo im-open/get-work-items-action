@@ -25,6 +25,9 @@ async function run() {
       'g'
     );
 
+    console.log(pattern);
+    console.log(contextInput);
+
     // Contexts is ordered by highest priority
     const contexts = contextInput
       ? [contextInput as IContext]
