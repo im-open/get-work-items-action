@@ -12,7 +12,7 @@ inputs:
   pattern:
     description: Pattern used to identify work items
     required: true
-    default: \\b[a-zA-Z]+-\\d+\\b
+    default: \b[a-zA-Z]+-\d+\b
 
   to-delimited-list:
     description: Set output result to delimited list
