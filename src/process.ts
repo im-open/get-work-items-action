@@ -17,7 +17,7 @@ function reduceWorkItems(identifiedWorkItems: Array<IContext>): Array<IWorkItem>
 
   // Remove duplicates
   return identifiedWorkItems.filter(
-    (workItem, index, array) => workItem && array.slice(index + 1).indexOf(workItem) === -1
+    (workItem, index, array) => workItem && array.indexOf(workItem) === index
   );
 }
 

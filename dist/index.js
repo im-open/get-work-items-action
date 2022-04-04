@@ -6607,7 +6607,7 @@ function identifyWorkItems(context2, pattern) {
 function reduceWorkItems(identifiedWorkItems) {
   if (identifiedWorkItems.length < 2)
     return identifiedWorkItems;
-  return identifiedWorkItems.filter((workItem, index, array) => workItem && array.slice(index + 1).indexOf(workItem) === -1);
+  return identifiedWorkItems.filter((workItem, index, array) => workItem && array.indexOf(workItem) === index);
 }
 function processWorkItems(contexts, pattern) {
   const identifiedWorkItems = contexts.flatMap((context2) => identifyWorkItems(context2, pattern));
