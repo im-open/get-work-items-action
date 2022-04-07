@@ -25,6 +25,9 @@ async function run() {
       ? [contextInput as IContext]
       : await getContextsFromPullRequest(token, { includeCommits });
 
+    console.log('context', contexts);
+    console.log('pattern', pattern);
+
     const workItems = processWorkItems(contexts, pattern);
 
     if (!workItems.length) {

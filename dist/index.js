@@ -6631,6 +6631,8 @@ async function run() {
       throw new TypeError("pattern cannot be empty");
     const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, "g");
     const contexts = contextInput ? [contextInput] : await getContextsFromPullRequest(token, { includeCommits });
+    console.log("context", contexts);
+    console.log("pattern", pattern);
     const workItems = processWorkItems(contexts, pattern);
     if (!workItems.length) {
       core2.warning("No work items found in context");
