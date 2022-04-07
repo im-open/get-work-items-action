@@ -49,9 +49,7 @@ jobs:
         id: find-in-context
         uses: ./ # Uses an action in the root directory
         with:
-          context: |
-            This is a test with ENIFP-1234, to see if it finds the work 
-            item and removes its duplicates ENIFP-1234.
+          context: This is a test with ENIFP-1234, to see if it finds the work item and removes its duplicates ENIFP-1234.
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-context.outputs) }}"
 

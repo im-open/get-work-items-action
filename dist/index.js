@@ -6602,6 +6602,7 @@ function identifyWorkItems(context2, pattern) {
   if (!pattern)
     throw new TypeError("Missing pattern");
   const matches = [...context2?.matchAll(pattern) ?? []];
+  console.log("matches", matches);
   return matches.flat().filter((workItem) => workItem);
 }
 function reduceWorkItems(identifiedWorkItems) {

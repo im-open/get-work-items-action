@@ -27,7 +27,6 @@ async function run() {
 
     console.log('context', contexts);
     console.log('pattern', pattern);
-
     const workItems = processWorkItems(contexts, pattern);
 
     if (!workItems.length) {

@@ -9,6 +9,7 @@ function identifyWorkItems(context: IContext, pattern: RegExp): Array<IWorkItem>
   if (!pattern) throw new TypeError('Missing pattern');
 
   const matches = [...(context?.matchAll(pattern) ?? [])];
+  console.log('matches', matches);
   return matches.flat().filter(workItem => workItem);
 }
 
