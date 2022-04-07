@@ -18,14 +18,7 @@ if (!contextInput && !token) core.setFailed('GitHub token is required when conte
 async function run() {
   try {
     if (!patternInput?.trim()) throw new TypeError('pattern cannot be empty');
-
-    const pattern = new RegExp(
-      patternInput.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') || // $& means the whole
-        WORK_ITEM_PATTERN,
-      'g'
-    );
-
-    console.log(pattern);
+    const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, 'g');
 
     // Contexts is ordered by highest priority
     const contexts = contextInput
