@@ -25,12 +25,10 @@ async function run() {
       ? [contextInput as IContext]
       : await getContextsFromPullRequest(token, { includeCommits });
 
-    console.log('context', contexts);
-    console.log('pattern', pattern);
     const workItems = processWorkItems(contexts, pattern);
 
     if (!workItems.length) {
-      core.warning('No work items found in context');
+      core.warning(`No work items found in context with pattern [${pattern}]`);
       return;
     }
 

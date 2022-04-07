@@ -27,7 +27,6 @@ test('Should find multiple work items in multipe contexts removing duplicates ke
     'Yet another but duplicates ENIFP-1234'
   ];
   const workItems = processWorkItems(contexts, pattern);
-  console.log('workItems', workItems);
 
   expect(workItems).toEqual(['ENIFP-1234', 'WE-11111', 'WE-22222']);
 });
