@@ -7,7 +7,6 @@ inputs:
   context:
     description: Identify work items in context instead of the current PR context
     required: false
-    default: 'false'
 
   pattern:
     description: Pattern used to identify work items
@@ -36,7 +35,7 @@ inputs:
 
   github-token:
     required: false
-    description: The GitHub token for interacting with the repository
+    description: Only needed if include-commits is enabled
 
 runs:
   using: 'node16'
