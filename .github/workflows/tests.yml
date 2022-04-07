@@ -117,6 +117,7 @@ jobs:
         id: find-in-pr-context
         uses: ./ # Uses an action in the root directory
         with:
+          include-commits: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-context.outputs) }}"
@@ -124,7 +125,7 @@ jobs:
       - name: Assert
         if: >-
           ${{ 
-            steps.find-in-pr-context.outputs.primary != 'ENIFP-1234'
-            && contains(fromJSON(steps.find-in-pr-context.outputs.result), 'ENIFP-1234')
+            steps.find-in-pr-context.outputs.primary != 'FAKE-1234'
+            && contains(fromJSON(steps.find-in-pr-context.outputs.result), 'FAKE-1234')
           }}
         run: exit 1
