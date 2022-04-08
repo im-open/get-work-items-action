@@ -64,7 +64,7 @@ export async function getContextsFromRelease(
   const { sha } = (
     await octokit.request({
       method: 'GET',
-      url: `/repos/{$owner}/{$repo}/tags/{$tag}`
+      url: `/repos/${owner}/${repo}/git/ref/tags/${tag}`
     })
   ).data;
 

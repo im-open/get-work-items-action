@@ -34,9 +34,9 @@ async function run() {
     // Contexts is ordered by highest priority
     const contexts = contextInput
       ? [contextInput as IContext]
-      : github.context.eventName === 'pull_request'
-      ? await getContextsFromPullRequest(token, { includeCommits })
-      : await getContextsFromRelease(token, releaseTag, { includeCommits });
+      : releaseTag
+      ? await getContextsFromRelease(token, releaseTag, { includeCommits })
+      : await getContextsFromPullRequest(token, { includeCommits });
 
     const workItems = processWorkItems(contexts, pattern);
 

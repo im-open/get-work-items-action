@@ -6609,7 +6609,7 @@ async function getContextsFromRelease(token2, tag, { includeCommits: includeComm
     return contexts;
   const { sha } = (await octokit.request({
     method: "GET",
-    url: `/repos/{$owner}/{$repo}/tags/{$tag}`
+    url: `/repos/${owner}/${repo}/git/ref/tags/${tag}`
   })).data;
   const { data: commits } = await octokit.rest.repos.listCommits({
     owner,
@@ -6657,7 +6657,7 @@ async function run() {
     if (!contextInput && !token && includeCommits)
       throw new TypeError("GitHub token is required when context is empty and include commits from PR");
     const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, "g");
-    const contexts = contextInput ? [contextInput] : github2.context.eventName === "pull_request" ? await getContextsFromPullRequest(token, { includeCommits }) : await getContextsFromRelease(token, releaseTag, { includeCommits });
+    const contexts = contextInput ? [contextInput] : releaseTag ? await getContextsFromRelease(token, releaseTag, { includeCommits }) : await getContextsFromPullRequest(token, { includeCommits });
     const workItems = processWorkItems(contexts, pattern);
     if (!workItems.length) {
       core.warning(`No work items found in context with pattern [${pattern}]`);
