@@ -13,11 +13,12 @@ const createEnvVariable = core.getBooleanInput('create-env-variable');
 const isResultDelimitedList = core.getBooleanInput('to-delimited-list');
 const includeCommits = core.getBooleanInput('include-commits');
 
-if (!contextInput && !token) core.setFailed('GitHub token is required when context is empty');
-
 async function run() {
   try {
     if (!patternInput?.trim()) throw new TypeError('pattern cannot be empty');
+    if (!contextInput && !token && includeCommits)
+      throw new TypeError('GitHub token is required when context is empty and include commits');
+
     const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, 'g');
 
     // Contexts is ordered by highest priority
@@ -25,12 +26,10 @@ async function run() {
       ? [contextInput as IContext]
       : await getContextsFromPullRequest(token, { includeCommits });
 
-    console.log('context', contexts);
-    console.log('pattern', pattern);
     const workItems = processWorkItems(contexts, pattern);
 
     if (!workItems.length) {
-      core.warning('No work items found in context');
+      core.warning(`No work items found in context with pattern [${pattern}]`);
       return;
     }
 

@@ -6602,7 +6602,6 @@ function identifyWorkItems(context2, pattern) {
   if (!pattern)
     throw new TypeError("Missing pattern");
   const matches = [...context2?.matchAll(pattern) ?? []];
-  console.log("matches", matches);
   return matches.flat().filter((workItem) => workItem);
 }
 function reduceWorkItems(identifiedWorkItems) {
@@ -6624,19 +6623,17 @@ var listDelimiter = core2.getInput("list-delimiter");
 var createEnvVariable = core2.getBooleanInput("create-env-variable");
 var isResultDelimitedList = core2.getBooleanInput("to-delimited-list");
 var includeCommits = core2.getBooleanInput("include-commits");
-if (!contextInput && !token)
-  core2.setFailed("GitHub token is required when context is empty");
 async function run() {
   try {
     if (!patternInput?.trim())
       throw new TypeError("pattern cannot be empty");
+    if (!contextInput && !token && includeCommits)
+      throw new TypeError("GitHub token is required when context is empty and include commits");
     const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, "g");
     const contexts = contextInput ? [contextInput] : await getContextsFromPullRequest(token, { includeCommits });
-    console.log("context", contexts);
-    console.log("pattern", pattern);
     const workItems = processWorkItems(contexts, pattern);
     if (!workItems.length) {
-      core2.warning("No work items found in context");
+      core2.warning(`No work items found in context with pattern [${pattern}]`);
       return;
     }
     const primaryWorkItem = workItems[0];

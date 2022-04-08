@@ -62,6 +62,8 @@ jobs:
 
       - name: Get work items from PR
         uses: im-enrollment/get-work-items@latest
+        # Don't have to include anything else unless you plan on including commits
+        # If you plan on including comments, you must pass the secret.GITHUB_TOKEN into the action
 ```
 
 > See workflow automated test for more examples

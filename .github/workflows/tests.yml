@@ -49,14 +49,17 @@ jobs:
         id: find-in-context
         uses: ./ # Uses an action in the root directory
         with:
-          context: This is a test with ENIFP-1234, to see if it finds the work item and removes its duplicates ENIFP-1234.
+          context: This is a test with ENIFP-1234, to see if it finds the work
+            item and removes its duplicates ENIFP-1234.
+          create-env-variable: true
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-context.outputs) }}"
 
       - name: Assert
         if: >-
           ${{ 
-            steps.find-in-context.outputs.primary != 'ENIFP-1234'
+            env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
+            && steps.find-in-context.outputs.primary != 'ENIFP-1234'
             && steps.find-in-context.outputs.result != '["ENIFP-1234"]'
           }}
         run: exit 1
@@ -110,12 +113,19 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      - name: Should find work item in PR context
-        id: find-in-context
+      - name: Should find work item in PR description context
+        id: find-in-pr-context
         uses: ./ # Uses an action in the root directory
+        with:
+          include-commits: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - run: echo "Test Output - ${{ toJSON(steps.find-in-context.outputs) }}"
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-context.outputs) }}"
 
       - name: Assert
-        if: contains(steps.find-in-context.outputs.result, 'ENIFP-1234')
+        if: >-
+          ${{ 
+            steps.find-in-pr-context.outputs.primary != 'FAKE-1234'
+            && contains(fromJSON(steps.find-in-pr-context.outputs.result), 'FAKE-1234')
+          }}
         run: exit 1
