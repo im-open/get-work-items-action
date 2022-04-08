@@ -33,6 +33,10 @@ inputs:
     required: false
     default: 'false'
 
+  release-tag:
+    description: Release tag to search for work items
+    required: false
+
   github-token:
     required: false
     description: Only needed if include-commits is enabled
