@@ -61,12 +61,15 @@ export async function getContextsFromRelease(
 
   if (!includeCommits) return contexts;
 
+  // https://octokit.github.io/rest.js/v18#git-get-ref
+  // https://docs.github.com/en/rest/reference/git#get-a-reference
   const { sha } = (
-    await octokit.request({
-      method: 'GET',
-      url: `/repos/${owner}/${repo}/git/ref/tags/${tag}`
+    await octokit.rest.git.getRef({
+      owner,
+      repo,
+      ref: `tags/${tag}`
     })
-  ).data;
+  ).data.object;
 
   const { data: commits } = await octokit.rest.repos.listCommits({
     owner,

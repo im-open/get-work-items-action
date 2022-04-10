@@ -6607,10 +6607,11 @@ async function getContextsFromRelease(token2, tag, { includeCommits: includeComm
   const contexts = [release.body];
   if (!includeCommits2)
     return contexts;
-  const { sha } = (await octokit.request({
-    method: "GET",
-    url: `/repos/${owner}/${repo}/git/ref/tags/${tag}`
-  })).data;
+  const { sha } = (await octokit.rest.git.getRef({
+    owner,
+    repo,
+    ref: `tags/${tag}`
+  })).data.object;
   const { data: commits } = await octokit.rest.repos.listCommits({
     owner,
     repo,
