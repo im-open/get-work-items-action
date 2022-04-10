@@ -1,6 +1,13 @@
 # Get work items
 
-Parses out work items from PR title, description and its branches's comments. If more than one work items exists, prioritizes them by order of repetition.
+Parses out work items from PR or release title, description and its related commits.
+
+Prioritizes work items by:
+
+1. PR title
+1. PR description
+1. Release body
+1. Commits are last
 
 ## Pattern
 
@@ -27,7 +34,7 @@ Within the description of the PR, identifies multiple work items.
 
 | Parameter             | Is Required | Default             | Description                                                                                             |
 | --------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
-| `context`             | false       |                     | Identify work items in context instead of the current PR context.                                       |
+| `context`             | false       |                     | Identify work items in context input instead of the current PR or release context.                      |
 | `pattern`             | false       | `\b[a-zA-Z]+-\d+\b` | Regular expression used in identifying work items.                                                      |
 | `to-delimited-list`   | false       | `false`             | Set output result to delimited list.                                                                    |
 | `list-delimiter`      | false       | `false`             | Seperate work items with this delimiter.                                                                |
@@ -35,6 +42,8 @@ Within the description of the PR, identifies multiple work items.
 | `include-commits`     | false       | `false`             | Include search for work items in commits found within the PR.                                           |
 | `release-tag`         | false       | `false`             | Release tag to search for work items.                                                                   |
 | `github-token`        | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts |
+
+> If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
 
 ## Outputs
 
@@ -61,10 +70,10 @@ jobs:
         outputs.primary = 'WE-1234'
         outputs.result = '["WE-1234"]'
 
-      - name: Get work items from PR
+      - name: Get work items from PR or Release
         uses: im-enrollment/get-work-items@latest
         # Don't have to include anything else unless you plan on including commits
-        # If you plan on including comments, you must pass the secret.GITHUB_TOKEN into the action
+        # If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
 ```
 
 > See workflow automated test for more examples
