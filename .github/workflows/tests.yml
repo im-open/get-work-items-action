@@ -129,3 +129,46 @@ jobs:
             && contains(fromJSON(steps.find-in-pr-context.outputs.result), 'FAKE-1234')
           }}
         run: exit 1
+
+  integrations-release:
+    strategy:
+      fail-fast: false
+      matrix:
+        operating-system: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.operating-system }}
+
+    steps:
+      - name: Checkout Action
+        uses: actions/checkout@v3
+
+      - name: Should find work item in release body
+        id: find-in-release-body
+        uses: ./ # Uses an action in the root directory
+        with:
+          include-commits: false
+          release-tag: v1.0.1
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-release-body.outputs) }}"
+
+      - name: Assert
+        if: steps.find-in-release-body.outputs.primary != 'FAKE-9999'
+        run: exit 1
+
+      - name: Should find work item in release body and commits
+        id: find-in-release-commits
+        uses: ./ # Uses an action in the root directory
+        with:
+          include-commits: true
+          release-tag: v1.0.1
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-release-commits.outputs) }}"
+
+      - name: Assert
+        if: >-
+          ${{ 
+            steps.find-in-release-commits.outputs.primary != 'FAKE-9999'
+            && contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-1234')
+          }}
+        run: exit 1

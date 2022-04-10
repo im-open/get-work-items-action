@@ -1,5 +1,4 @@
 import { IContext } from './contexts';
-// import * as core from '@actions/core';
 
 export type IWorkItem = string;
 

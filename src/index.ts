@@ -1,14 +1,19 @@
 // https://www.npmjs.com/package/@actions/core
 import * as core from '@actions/core';
-import getContextsFromPullRequest, { IContext } from './contexts';
+import * as github from '@actions/github';
+import { getContextsFromRelease, getContextsFromPullRequest, IContext } from './contexts';
 import processWorkItems, { WORK_ITEM_PATTERN } from './process';
 
 const ENV_VAR_WORK_ITEM_NAME = 'PRIMARY_WORK_ITEM';
 
 const token = core.getInput('github-token');
+core.setSecret(token);
+
 const contextInput = core.getInput('context');
 const patternInput = core.getInput('pattern');
 const listDelimiter = core.getInput('list-delimiter');
+const releaseTag = core.getInput('release-tag');
+
 const createEnvVariable = core.getBooleanInput('create-env-variable');
 const isResultDelimitedList = core.getBooleanInput('to-delimited-list');
 const includeCommits = core.getBooleanInput('include-commits');
@@ -16,14 +21,21 @@ const includeCommits = core.getBooleanInput('include-commits');
 async function run() {
   try {
     if (!patternInput?.trim()) throw new TypeError('pattern cannot be empty');
+    if (!contextInput && github.context.eventName !== 'pull_request' && (!token || !releaseTag))
+      throw new TypeError('GitHub token and tag is required when parsing work items from release');
+
     if (!contextInput && !token && includeCommits)
-      throw new TypeError('GitHub token is required when context is empty and include commits');
+      throw new TypeError(
+        'GitHub token is required when context is empty and include commits from PR'
+      );
 
     const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, 'g');
 
     // Contexts is ordered by highest priority
     const contexts = contextInput
       ? [contextInput as IContext]
+      : releaseTag
+      ? await getContextsFromRelease(token, releaseTag, { includeCommits })
       : await getContextsFromPullRequest(token, { includeCommits });
 
     const workItems = processWorkItems(contexts, pattern);

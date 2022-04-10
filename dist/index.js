@@ -665,12 +665,12 @@ var require_http_client = __commonJS({
           throw new Error("Client has already been disposed.");
         }
         let parsedUrl = new URL(requestUrl);
-        let info3 = this._prepareRequest(verb, parsedUrl, headers);
+        let info2 = this._prepareRequest(verb, parsedUrl, headers);
         let maxTries = this._allowRetries && RetryableHttpVerbs.indexOf(verb) != -1 ? this._maxRetries + 1 : 1;
         let numTries = 0;
         let response;
         while (numTries < maxTries) {
-          response = await this.requestRaw(info3, data);
+          response = await this.requestRaw(info2, data);
           if (response && response.message && response.message.statusCode === HttpCodes.Unauthorized) {
             let authenticationHandler;
             for (let i = 0; i < this.handlers.length; i++) {
@@ -680,7 +680,7 @@ var require_http_client = __commonJS({
               }
             }
             if (authenticationHandler) {
-              return authenticationHandler.handleAuthentication(this, info3, data);
+              return authenticationHandler.handleAuthentication(this, info2, data);
             } else {
               return response;
             }
@@ -703,8 +703,8 @@ var require_http_client = __commonJS({
                 }
               }
             }
-            info3 = this._prepareRequest(verb, parsedRedirectUrl, headers);
-            response = await this.requestRaw(info3, data);
+            info2 = this._prepareRequest(verb, parsedRedirectUrl, headers);
+            response = await this.requestRaw(info2, data);
             redirectsRemaining--;
           }
           if (HttpResponseRetryCodes.indexOf(response.message.statusCode) == -1) {
@@ -724,7 +724,7 @@ var require_http_client = __commonJS({
         }
         this._disposed = true;
       }
-      requestRaw(info3, data) {
+      requestRaw(info2, data) {
         return new Promise((resolve, reject) => {
           let callbackForResult = function(err, res) {
             if (err) {
@@ -732,13 +732,13 @@ var require_http_client = __commonJS({
             }
             resolve(res);
           };
-          this.requestRawWithCallback(info3, data, callbackForResult);
+          this.requestRawWithCallback(info2, data, callbackForResult);
         });
       }
-      requestRawWithCallback(info3, data, onResult) {
+      requestRawWithCallback(info2, data, onResult) {
         let socket;
         if (typeof data === "string") {
-          info3.options.headers["Content-Length"] = Buffer.byteLength(data, "utf8");
+          info2.options.headers["Content-Length"] = Buffer.byteLength(data, "utf8");
         }
         let callbackCalled = false;
         let handleResult = (err, res) => {
@@ -747,7 +747,7 @@ var require_http_client = __commonJS({
             onResult(err, res);
           }
         };
-        let req = info3.httpModule.request(info3.options, (msg) => {
+        let req = info2.httpModule.request(info2.options, (msg) => {
           let res = new HttpClientResponse(msg);
           handleResult(null, res);
         });
@@ -758,7 +758,7 @@ var require_http_client = __commonJS({
           if (socket) {
             socket.end();
           }
-          handleResult(new Error("Request timeout: " + info3.options.path), null);
+          handleResult(new Error("Request timeout: " + info2.options.path), null);
         });
         req.on("error", function(err) {
           handleResult(err, null);
@@ -780,27 +780,27 @@ var require_http_client = __commonJS({
         return this._getAgent(parsedUrl);
       }
       _prepareRequest(method, requestUrl, headers) {
-        const info3 = {};
-        info3.parsedUrl = requestUrl;
-        const usingSsl = info3.parsedUrl.protocol === "https:";
-        info3.httpModule = usingSsl ? https : http;
+        const info2 = {};
+        info2.parsedUrl = requestUrl;
+        const usingSsl = info2.parsedUrl.protocol === "https:";
+        info2.httpModule = usingSsl ? https : http;
         const defaultPort = usingSsl ? 443 : 80;
-        info3.options = {};
-        info3.options.host = info3.parsedUrl.hostname;
-        info3.options.port = info3.parsedUrl.port ? parseInt(info3.parsedUrl.port) : defaultPort;
-        info3.options.path = (info3.parsedUrl.pathname || "") + (info3.parsedUrl.search || "");
-        info3.options.method = method;
-        info3.options.headers = this._mergeHeaders(headers);
+        info2.options = {};
+        info2.options.host = info2.parsedUrl.hostname;
+        info2.options.port = info2.parsedUrl.port ? parseInt(info2.parsedUrl.port) : defaultPort;
+        info2.options.path = (info2.parsedUrl.pathname || "") + (info2.parsedUrl.search || "");
+        info2.options.method = method;
+        info2.options.headers = this._mergeHeaders(headers);
         if (this.userAgent != null) {
-          info3.options.headers["user-agent"] = this.userAgent;
+          info2.options.headers["user-agent"] = this.userAgent;
         }
-        info3.options.agent = this._getAgent(info3.parsedUrl);
+        info2.options.agent = this._getAgent(info2.parsedUrl);
         if (this.handlers) {
           this.handlers.forEach((handler) => {
-            handler.prepareRequest(info3.options);
+            handler.prepareRequest(info2.options);
           });
         }
-        return info3;
+        return info2;
       }
       _mergeHeaders(headers) {
         const lowercaseKeys = (obj) => Object.keys(obj).reduce((c, k) => (c[k.toLowerCase()] = obj[k], c), {});
@@ -1174,10 +1174,10 @@ var require_core = __commonJS({
       }
     }
     exports.exportVariable = exportVariable2;
-    function setSecret(secret) {
+    function setSecret2(secret) {
       command_1.issueCommand("add-mask", {}, secret);
     }
-    exports.setSecret = setSecret;
+    exports.setSecret = setSecret2;
     function addPath(inputPath) {
       const filePath = process.env["GITHUB_PATH"] || "";
       if (filePath) {
@@ -1250,10 +1250,10 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       command_1.issueCommand("notice", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
     exports.notice = notice;
-    function info3(message) {
+    function info2(message) {
       process.stdout.write(message + os.EOL);
     }
-    exports.info = info3;
+    exports.info = info2;
     function startGroup(name) {
       command_1.issue("group", name);
     }
@@ -1707,8 +1707,8 @@ var require_dist_node2 = __commonJS({
     function isKeyOperator(operator) {
       return operator === ";" || operator === "&" || operator === "?";
     }
-    function getValues(context2, operator, key, modifier) {
-      var value = context2[key], result = [];
+    function getValues(context3, operator, key, modifier) {
+      var value = context3[key], result = [];
       if (isDefined(value) && value !== "") {
         if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
           value = value.toString();
@@ -1768,7 +1768,7 @@ var require_dist_node2 = __commonJS({
         expand: expand.bind(null, template)
       };
     }
-    function expand(template, context2) {
+    function expand(template, context3) {
       var operators = ["+", "#", ".", "/", ";", "?", "&"];
       return template.replace(/\{([^\{\}]+)\}|([^\{\}]+)/g, function(_, expression, literal) {
         if (expression) {
@@ -1780,7 +1780,7 @@ var require_dist_node2 = __commonJS({
           }
           expression.split(/,/g).forEach(function(variable) {
             var tmp = /([^:\*]*)(?::(\d+)|(\*))?/.exec(variable);
-            values.push(getValues(context2, operator, tmp[1], tmp[2] || tmp[3]));
+            values.push(getValues(context3, operator, tmp[1], tmp[2] || tmp[3]));
           });
           if (operator && operator !== "+") {
             var separator = ",";
@@ -6570,16 +6570,12 @@ var require_github = __commonJS({
 });
 
 // src/index.ts
-var core2 = __toESM(require_core());
+var core = __toESM(require_core());
+var github2 = __toESM(require_github());
 
 // src/contexts.ts
 var github = __toESM(require_github());
-var core = __toESM(require_core());
 async function getContextsFromPullRequest(token2, { includeCommits: includeCommits2 = false } = {}) {
-  if (github.context.eventName !== "pull_request") {
-    core.info("This event was not triggered by a pull_request. PR context will not be retrieved.");
-    return [];
-  }
   const payload = github.context.payload;
   const { title, body } = payload.pull_request;
   const contexts = [title, body];
@@ -6595,13 +6591,41 @@ async function getContextsFromPullRequest(token2, { includeCommits: includeCommi
   });
   return contexts.concat(commits.reverse().filter(({ commit }) => commit).map(({ commit }) => commit.message));
 }
+async function getContextsFromRelease(token2, tag, { includeCommits: includeCommits2 = false } = {}) {
+  if (!token2)
+    return [];
+  const octokit = github.getOctokit(token2);
+  const { owner, repo } = github.context.repo;
+  const { data: release } = await octokit.rest.repos.getReleaseByTag({
+    owner,
+    repo,
+    tag
+  });
+  if (!release) {
+    throw new TypeError("Release tag does not exist");
+  }
+  const contexts = [release.body];
+  if (!includeCommits2)
+    return contexts;
+  const { sha } = (await octokit.rest.git.getRef({
+    owner,
+    repo,
+    ref: `tags/${tag}`
+  })).data.object;
+  const { data: commits } = await octokit.rest.repos.listCommits({
+    owner,
+    repo,
+    sha
+  });
+  return contexts.concat(commits.reverse().filter(({ commit }) => commit).map(({ commit }) => commit.message));
+}
 
 // src/process.ts
 var WORK_ITEM_PATTERN = "\\b[a-zA-Z]+-\\d+\\b";
-function identifyWorkItems(context2, pattern) {
+function identifyWorkItems(context3, pattern) {
   if (!pattern)
     throw new TypeError("Missing pattern");
-  const matches = [...context2?.matchAll(pattern) ?? []];
+  const matches = [...context3?.matchAll(pattern) ?? []];
   return matches.flat().filter((workItem) => workItem);
 }
 function reduceWorkItems(identifiedWorkItems) {
@@ -6610,44 +6634,48 @@ function reduceWorkItems(identifiedWorkItems) {
   return identifiedWorkItems.filter((workItem, index, array) => workItem && array.indexOf(workItem) === index);
 }
 function processWorkItems(contexts, pattern) {
-  const identifiedWorkItems = contexts.flatMap((context2) => identifyWorkItems(context2, pattern));
+  const identifiedWorkItems = contexts.flatMap((context3) => identifyWorkItems(context3, pattern));
   return reduceWorkItems(identifiedWorkItems).map((workItem) => workItem.trim());
 }
 
 // src/index.ts
 var ENV_VAR_WORK_ITEM_NAME = "PRIMARY_WORK_ITEM";
-var token = core2.getInput("github-token");
-var contextInput = core2.getInput("context");
-var patternInput = core2.getInput("pattern");
-var listDelimiter = core2.getInput("list-delimiter");
-var createEnvVariable = core2.getBooleanInput("create-env-variable");
-var isResultDelimitedList = core2.getBooleanInput("to-delimited-list");
-var includeCommits = core2.getBooleanInput("include-commits");
+var token = core.getInput("github-token");
+core.setSecret(token);
+var contextInput = core.getInput("context");
+var patternInput = core.getInput("pattern");
+var listDelimiter = core.getInput("list-delimiter");
+var releaseTag = core.getInput("release-tag");
+var createEnvVariable = core.getBooleanInput("create-env-variable");
+var isResultDelimitedList = core.getBooleanInput("to-delimited-list");
+var includeCommits = core.getBooleanInput("include-commits");
 async function run() {
   try {
     if (!patternInput?.trim())
       throw new TypeError("pattern cannot be empty");
+    if (!contextInput && github2.context.eventName !== "pull_request" && (!token || !releaseTag))
+      throw new TypeError("GitHub token and tag is required when parsing work items from release");
     if (!contextInput && !token && includeCommits)
-      throw new TypeError("GitHub token is required when context is empty and include commits");
+      throw new TypeError("GitHub token is required when context is empty and include commits from PR");
     const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, "g");
-    const contexts = contextInput ? [contextInput] : await getContextsFromPullRequest(token, { includeCommits });
+    const contexts = contextInput ? [contextInput] : releaseTag ? await getContextsFromRelease(token, releaseTag, { includeCommits }) : await getContextsFromPullRequest(token, { includeCommits });
     const workItems = processWorkItems(contexts, pattern);
     if (!workItems.length) {
-      core2.warning(`No work items found in context with pattern [${pattern}]`);
+      core.warning(`No work items found in context with pattern [${pattern}]`);
       return;
     }
     const primaryWorkItem = workItems[0];
-    core2.setOutput("primary", primaryWorkItem);
-    core2.info(`Set output var: primary = ${primaryWorkItem}`);
+    core.setOutput("primary", primaryWorkItem);
+    core.info(`Set output var: primary = ${primaryWorkItem}`);
     const result = isResultDelimitedList ? workItems.join(listDelimiter) : JSON.stringify(workItems);
-    core2.setOutput("result", result);
-    core2.info(`Set output var: result = ${result}`);
+    core.setOutput("result", result);
+    core.info(`Set output var: result = ${result}`);
     if (createEnvVariable) {
-      core2.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
-      core2.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
+      core.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
+      core.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
     }
   } catch (error) {
-    core2.setFailed(error.message);
+    core.setFailed(error.message);
     throw error;
   }
 }
