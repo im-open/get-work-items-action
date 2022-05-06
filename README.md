@@ -1,3 +1,5 @@
+[![CI - Increment Version on Merge](https://github.com/im-enrollment/get-work-items-action/actions/workflows/increment-version-on-merge.yml/badge.svg)](https://github.com/im-enrollment/get-work-items-action/actions/workflows/increment-version-on-merge.yml)
+
 # Get work items
 
 Parses out work items from PR or release title, description and its related commits.
