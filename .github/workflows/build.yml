@@ -1,4 +1,4 @@
-name: CI - Build
+name: 🏗️ Build
 on:
   # This workflow uses the pull_request trigger which prevents write permissions and secrets
   # access to the target repository from public forks.  This should remain as a pull_request
