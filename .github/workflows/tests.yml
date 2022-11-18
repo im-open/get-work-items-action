@@ -6,6 +6,8 @@ on:
       - 'dist/**'
       - '/src/*.test.js'
       - 'action.yml'
+      - 'package-lock.json'
+      - 'package.json'
 
   workflow_dispatch:
   workflow_call:
