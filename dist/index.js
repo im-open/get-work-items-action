@@ -1,3 +1,4 @@
+"use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -15,7 +16,10 @@ var __copyProps = (to, from, except, desc) => {
   }
   return to;
 };
-var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target, mod));
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
 
 // node_modules/@actions/core/lib/utils.js
 var require_utils = __commonJS({
@@ -872,7 +876,10 @@ var require_tunnel = __commonJS({
         connectReq.removeAllListeners();
         socket.removeAllListeners();
         if (res.statusCode !== 200) {
-          debug("tunneling socket could not be established, statusCode=%d", res.statusCode);
+          debug(
+            "tunneling socket could not be established, statusCode=%d",
+            res.statusCode
+          );
           socket.destroy();
           var error = new Error("tunneling socket could not be established, statusCode=" + res.statusCode);
           error.code = "ECONNRESET";
@@ -895,7 +902,11 @@ var require_tunnel = __commonJS({
       }
       function onError(cause) {
         connectReq.removeAllListeners();
-        debug("tunneling socket could not be established, cause=%s\n", cause.message, cause.stack);
+        debug(
+          "tunneling socket could not be established, cause=%s\n",
+          cause.message,
+          cause.stack
+        );
         var error = new Error("tunneling socket could not be established, cause=" + cause.message);
         error.code = "ECONNRESET";
         options.request.emit("error", error);
@@ -5239,11 +5250,14 @@ var require_lib3 = __commonJS({
       blob() {
         let ct = this.headers && this.headers.get("content-type") || "";
         return consumeBody.call(this).then(function(buf) {
-          return Object.assign(new Blob([], {
-            type: ct.toLowerCase()
-          }), {
-            [BUFFER]: buf
-          });
+          return Object.assign(
+            new Blob([], {
+              type: ct.toLowerCase()
+            }),
+            {
+              [BUFFER]: buf
+            }
+          );
         });
       },
       json() {
@@ -6300,12 +6314,15 @@ var require_dist_node5 = __commonJS({
       let status;
       let url;
       const fetch = requestOptions.request && requestOptions.request.fetch || nodeFetch;
-      return fetch(requestOptions.url, Object.assign({
-        method: requestOptions.method,
-        body: requestOptions.body,
-        headers: requestOptions.headers,
-        redirect: requestOptions.redirect
-      }, requestOptions.request)).then(async (response) => {
+      return fetch(requestOptions.url, Object.assign(
+        {
+          method: requestOptions.method,
+          body: requestOptions.body,
+          headers: requestOptions.headers,
+          redirect: requestOptions.redirect
+        },
+        requestOptions.request
+      )).then(async (response) => {
         url = response.url;
         status = response.status;
         for (const keyAndValue of response.headers) {
@@ -7985,7 +8002,9 @@ async function getContextsFromPullRequest(token2, { includeCommits: includeCommi
     repo,
     pull_number
   });
-  return contexts.concat(commits.reverse().filter(({ commit }) => commit).map(({ commit }) => commit.message));
+  return contexts.concat(
+    commits.reverse().filter(({ commit }) => commit).map(({ commit }) => commit.message)
+  );
 }
 async function getContextsFromRelease(token2, tag, { includeCommits: includeCommits2 = false } = {}) {
   if (!token2)
@@ -8013,7 +8032,9 @@ async function getContextsFromRelease(token2, tag, { includeCommits: includeComm
     repo,
     sha
   });
-  return contexts.concat(commits.reverse().filter(({ commit }) => commit).map(({ commit }) => commit.message));
+  return contexts.concat(
+    commits.reverse().filter(({ commit }) => commit).map(({ commit }) => commit.message)
+  );
 }
 
 // src/process.ts
@@ -8027,7 +8048,9 @@ function identifyWorkItems(context3, pattern) {
 function reduceWorkItems(identifiedWorkItems) {
   if (identifiedWorkItems.length < 2)
     return identifiedWorkItems;
-  return identifiedWorkItems.filter((workItem, index, array) => workItem && array.indexOf(workItem) === index);
+  return identifiedWorkItems.filter(
+    (workItem, index, array) => workItem && array.indexOf(workItem) === index
+  );
 }
 function processWorkItems(contexts, pattern) {
   const identifiedWorkItems = contexts.flatMap((context3) => identifyWorkItems(context3, pattern));
@@ -8052,7 +8075,9 @@ async function run() {
     if (!contextInput && github2.context.eventName !== "pull_request" && (!token || !releaseTag))
       throw new TypeError("GitHub token and tag is required when parsing work items from release");
     if (!contextInput && !token && includeCommits)
-      throw new TypeError("GitHub token is required when context is empty and include commits from PR");
+      throw new TypeError(
+        "GitHub token is required when context is empty and include commits from PR"
+      );
     const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, "g");
     const contexts = contextInput ? [contextInput] : releaseTag ? await getContextsFromRelease(token, releaseTag, { includeCommits }) : await getContextsFromPullRequest(token, { includeCommits });
     const workItems = processWorkItems(contexts, pattern);
