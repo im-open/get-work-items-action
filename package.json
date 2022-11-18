@@ -46,7 +46,7 @@
     "@typescript-eslint/parser": "^5.12",
     "babel-jest": "^27.5",
     "esbuild": "^0.14",
-    "eslint": "^8.11",
+    "eslint": "^8.27",
     "husky": "^6.0.0",
     "jest": "^27.5",
     "lint-staged": "^13.0",
