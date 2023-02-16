@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get work items from passed in context
-        uses: im-enrollment/get-work-items@latest
+        uses: im-enrollment/get-work-items@v1
         with:
           context: 'WE-1234: PR Title Example'
           create-env-variable: true
