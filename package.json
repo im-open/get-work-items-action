@@ -43,7 +43,7 @@
     "@babel/preset-env": "^7.16",
     "@babel/preset-typescript": "^7.18",
     "@typescript-eslint/eslint-plugin": "^5.12",
-    "@typescript-eslint/parser": "^5.12",
+    "@typescript-eslint/parser": "^5.52",
     "babel-jest": "^27.5",
     "esbuild": "^0.15",
     "eslint": "^8.27",
