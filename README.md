@@ -40,9 +40,10 @@ Within the description of the PR, identifies multiple work items.
 | `pattern`             | false       | `\b[a-zA-Z]+-\d+\b` | Regular expression used in identifying work items.                                                      |
 | `to-delimited-list`   | false       | `false`             | Set output result to delimited list.                                                                    |
 | `list-delimiter`      | false       | `false`             | Seperate work items with this delimiter.                                                                |
-| `create-env-variable` | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                          |
-| `include-commits`     | false       | `false`             | Include search for work items in commits found within the PR or provided release tag.                                           |
-| `release-tag`         | false       | `false`             | Release tag to search for work items.                                                                   |
+| `create-env-variable` | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                             |
+| `include-commits`     | false       | `false`             | Include search for work items in commits found within the PR or provided release tag.                   |
+| `release-tag`         | false       |                     | Release tag to search for work items.                                                                   |
+| `reference`           | false       |                     | Release tag to search for work items.                                                                   |
 | `github-token`        | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts |
 
 > If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action

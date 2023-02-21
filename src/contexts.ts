@@ -46,6 +46,12 @@ export async function getContextsFromRelease(
   const octokit = github.getOctokit(token);
   const { owner, repo } = github.context.repo;
 
+  // TODO: check the response 404
+  // If release not found, then skip investigating release body
+  // If tag doesn't existing, attempt to get branch
+  // If branch does not exist, attempt to get by sha
+  // If not by sha, then throw failed error
+
   // https://docs.github.com/en/rest/reference/releases#get-a-release-by-tag-name
   const { data: release } = await octokit.rest.repos.getReleaseByTag({
     owner,

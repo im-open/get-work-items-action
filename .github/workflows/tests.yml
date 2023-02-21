@@ -172,3 +172,17 @@ jobs:
             && contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-1234')
           }}
         run: exit 1
+
+      - name: Should find work item in branch, no release
+        id: find-in-branch-commits
+        uses: ./ # Uses an action in the root directory
+        with:
+          include-commits: false
+          release-tag: v1.0.1
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-release-body.outputs) }}"
+
+      - name: Assert
+        if: steps.find-in-release-body.outputs.primary != 'FAKE-9999'
+        run: exit 1
