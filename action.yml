@@ -19,7 +19,7 @@ inputs:
     default: 'false'
 
   list-delimiter:
-    description: Seperate work items with this delimiter
+    description: Seperate work items with delimiter
     required: false
     default: ','
 
