@@ -1,4 +1,4 @@
-name: 🏗️ Build
+name: 🏗️️ Build and Check for Changes
 on:
   # This workflow uses the pull_request trigger which prevents write permissions and secrets
   # access to the target repository from public forks.  This should remain as a pull_request
@@ -44,8 +44,8 @@ jobs:
         id: action-code
         uses: im-open/did-custom-action-code-change@v1.0.1
         with:
-          files-with-code: 'action.yml,package.json,package-lock.json'
-          folders-with-code: 'src,dist'
+          files-with-code: action.yml,package.json,package-lock.json
+          folders-with-code: src,dist
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Get the next version for the readme if there are code changes to the action
@@ -56,6 +56,14 @@ jobs:
           create-ref: false
           default-release-type: major
 
+      - name: Comment on PR with release version ${{ steps.version.outputs.NEXT_VERSION }}
+        uses: im-open/update-pr-comment@v1.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          comment-identifier: next-version
+          comment-content: |
+            Next Version: ${{ env.NEXT_VERSION || 'will not increment' }}
+
       - name: Update readme with next version if there are code changes to the action
         if: steps.action-code.outputs.HAS_CHANGES == 'true'
         uses: im-open/update-action-version-in-file@v1.0.0
@@ -65,6 +73,7 @@ jobs:
           updated-version: ${{ steps.version.outputs.NEXT_MAJOR_VERSION }}
 
       - name: Commit unstaged readme/recompile changes if there are code changes to the action
+        id: commit-changes
         if: steps.action-code.outputs.HAS_CHANGES == 'true'
         run: |
           if [[ "$(git status --porcelain)" != "" ]]; then
@@ -77,3 +86,18 @@ jobs:
           else
             echo "There were no changes to commit"
           fi
+
+      # If inners of the dist directory were different than expected, upload the expected version as an artifact
+      - name: Upload artifact
+        if: failure() && steps.compare-changes.outcome == 'failure'
+        uses: actions/upload-artifact@v3
+        with:
+          name: dist
+          path: ./dist
+
+      - name: Upload readme
+        if: failure() && steps.compare-changes.outcome == 'failure'
+        uses: actions/upload-artifact@v3
+        with:
+          name: readme.md
+          path: ./readme.md

@@ -1,11 +1,10 @@
 version: 2
 updates:
-  - package-ecosystem: "npm"
-    directory: "/"
+  - package-ecosystem: 'npm'
+    directory: '/'
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
+      interval: 'monthly'
+      time: '09:00'
     pull-request-branch-name:
-      separator: "-"
-    registries: "*"
+      separator: '-'
+    registries: '*'

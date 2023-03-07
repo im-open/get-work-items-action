@@ -3,15 +3,12 @@ import { PullRequestEvent } from '@octokit/webhooks-definitions/schema';
 
 export type IContext = string;
 
-export async function getContextsFromPullRequest(
-  token: string,
-  { includeCommits = false } = {}
-): Promise<Array<IContext>> {
+export async function getContextsFromPullRequest(token: string, { includeCommits = false } = {}) {
   const payload = github.context.payload as PullRequestEvent;
   const { title, body } = payload.pull_request;
 
   // Order is important. Title is top priority
-  const contexts = [title, body] as Array<IContext>;
+  const contexts = [title, body] as IContext[];
 
   if (!includeCommits || !token) return contexts;
 
@@ -41,7 +38,7 @@ export async function getContextsFromRelease(
   token: string,
   tag: string,
   { includeCommits = false } = {}
-): Promise<Array<IContext>> {
+) {
   if (!token) return [];
   const octokit = github.getOctokit(token);
   const { owner, repo } = github.context.repo;
@@ -57,7 +54,7 @@ export async function getContextsFromRelease(
     throw new TypeError('Release tag does not exist');
   }
 
-  const contexts = [release.body] as Array<IContext>;
+  const contexts = [release.body] as IContext[];
 
   if (!includeCommits) return contexts;
 

@@ -1,4 +1,3 @@
-// https://www.npmjs.com/package/@actions/core
 import * as core from '@actions/core';
 import * as github from '@actions/github';
 import { getContextsFromRelease, getContextsFromPullRequest, IContext } from './contexts';
@@ -7,7 +6,7 @@ import processWorkItems, { WORK_ITEM_PATTERN } from './process';
 const ENV_VAR_WORK_ITEM_NAME = 'PRIMARY_WORK_ITEM';
 
 const token = core.getInput('github-token');
-core.setSecret(token);
+if (token) core.setSecret(token);
 
 const contextInput = core.getInput('context');
 const patternInput = core.getInput('pattern');
@@ -19,51 +18,49 @@ const isResultDelimitedList = core.getBooleanInput('to-delimited-list');
 const includeCommits = core.getBooleanInput('include-commits');
 
 async function run() {
-  try {
-    if (!patternInput?.trim()) throw new TypeError('pattern cannot be empty');
-    if (!contextInput && github.context.eventName !== 'pull_request' && (!token || !releaseTag))
-      throw new TypeError('GitHub token and tag is required when parsing work items from release');
+  if (!patternInput?.trim()) throw new TypeError('pattern cannot be empty');
+  if (!contextInput && github.context.eventName !== 'pull_request' && (!token || !releaseTag))
+    throw new TypeError('GitHub token and tag is required when parsing work items from release');
 
-    if (!contextInput && !token && includeCommits)
-      throw new TypeError(
-        'GitHub token is required when context is empty and include commits from PR'
-      );
+  if (!contextInput && !token && includeCommits)
+    throw new TypeError(
+      'GitHub token is required when context is empty and include commits from PR'
+    );
 
-    const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, 'g');
+  const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, 'g');
+  core.info(`Using pattern [${pattern}] to find work items`);
 
-    // Contexts is ordered by highest priority
-    const contexts = contextInput
-      ? [contextInput as IContext]
-      : releaseTag
-      ? await getContextsFromRelease(token, releaseTag, { includeCommits })
-      : await getContextsFromPullRequest(token, { includeCommits });
+  // Contexts is ordered by highest priority
+  const contexts = contextInput
+    ? [contextInput ]
+    : releaseTag
+    ? await getContextsFromRelease(token, releaseTag, { includeCommits })
+    : await getContextsFromPullRequest(token, { includeCommits });
 
-    const workItems = processWorkItems(contexts, pattern);
+  core.debug(`Context details:\n${contexts.join('\n')}`);
 
-    if (!workItems.length) {
-      core.warning(`No work items found in context with pattern [${pattern}]`);
-      return;
-    }
+  const workItems = processWorkItems(contexts, pattern);
 
-    const primaryWorkItem = workItems[0];
-    core.setOutput('primary', primaryWorkItem);
-    core.info(`Set output var: primary = ${primaryWorkItem}`);
+  if (!workItems.length) {
+    core.warning(`No work items found in context with pattern [${pattern}]`);
+    return;
+  }
 
-    const result = isResultDelimitedList
-      ? workItems.join(listDelimiter)
-      : JSON.stringify(workItems);
+  const primaryWorkItem = workItems[0];
+  core.setOutput('primary', primaryWorkItem);
+  core.info(`Set output var: primary = ${primaryWorkItem}`);
 
-    core.setOutput('result', result);
-    core.info(`Set output var: result = ${result}`);
+  const result = isResultDelimitedList ? workItems.join(listDelimiter) : JSON.stringify(workItems);
 
-    if (createEnvVariable) {
-      core.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
-      core.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
-    }
-  } catch (error) {
-    core.setFailed(error.message);
-    throw error;
+  core.setOutput('result', result);
+  core.info(`Set output var: result = ${result}`);
+
+  if (createEnvVariable) {
+    core.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
+    core.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
   }
 }
 
-run();
+run().catch((error: Error) => {
+  core.setFailed(error.message);
+});

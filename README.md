@@ -1,4 +1,4 @@
-[![CI - Increment Version on Merge](https://github.com/im-enrollment/get-work-items-action/actions/workflows/increment-version-on-merge.yml/badge.svg)](https://github.com/im-enrollment/get-work-items-action/actions/workflows/increment-version-on-merge.yml)
+[![🛠️ Increment Version on Merge](https://github.com/im-open/get-work-items-action/actions/workflows/increment-version-on-merge.yml/badge.svg)](https://github.com/im-open/get-work-items-action/actions/workflows/increment-version-on-merge.yml)
 
 # Get work items
 
@@ -7,9 +7,9 @@ Parses out work items from PR or release title, description and its related comm
 Prioritizes work items by:
 
 1. PR title
-1. PR description
-1. Release body
-1. Commits are last
+2. PR description
+3. Release body
+4. Commits are last
 
 ## Pattern
 
@@ -40,8 +40,8 @@ Within the description of the PR, identifies multiple work items.
 | `pattern`             | false       | `\b[a-zA-Z]+-\d+\b` | Regular expression used in identifying work items.                                                      |
 | `to-delimited-list`   | false       | `false`             | Set output result to delimited list.                                                                    |
 | `list-delimiter`      | false       | `false`             | Seperate work items with this delimiter.                                                                |
-| `create-env-variable` | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                          |
-| `include-commits`     | false       | `false`             | Include search for work items in commits found within the PR or provided release tag.                                           |
+| `create-env-variable` | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                             |
+| `include-commits`     | false       | `false`             | Include search for work items in commits found within the PR or provided release tag.                   |
 | `release-tag`         | false       | `false`             | Release tag to search for work items.                                                                   |
 | `github-token`        | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts |
 
@@ -62,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get work items from passed in context
-        uses: im-enrollment/get-work-items@v1
+        uses: im-open/get-work-items@v1
         with:
           context: 'WE-1234: PR Title Example'
           create-env-variable: true
@@ -73,7 +73,7 @@ jobs:
         outputs.result = '["WE-1234"]'
 
       - name: Get work items from PR or Release
-        uses: im-enrollment/get-work-items@latest
+        uses: im-open/get-work-items@latest
         # Don't have to include anything else unless you plan on including commits
         # If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
 ```
@@ -85,7 +85,7 @@ jobs:
 TBD. Reusable workflows that:
 
 1. References this action in transitioning a Jira ticket during a successful deployment.
-1. Verifies a Jira ticket exists and has the correct properties
+2. Verifies a Jira ticket exists and has the correct properties
 
 ## Contributing
 

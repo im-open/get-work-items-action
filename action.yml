@@ -1,9 +1,12 @@
 name: Get work items
 author: Brady Clifford
-description: Parses out work items from PR title, description and its branches's comments
-# https://github.com/actions/javascript-action
+description: Parses out work items from PR title, description and its branch's comments
 
 inputs:
+  github-token:
+    required: false
+    description: Only needed if include-commits is enabled
+
   context:
     description: Identify work items in context instead of the current PR context
     required: false
@@ -34,12 +37,8 @@ inputs:
     default: 'false'
 
   release-tag:
-    description: Release tag to search for work items
+    description: Lookup work items from within a release's description
     required: false
-
-  github-token:
-    required: false
-    description: Only needed if include-commits is enabled
 
 runs:
   using: 'node16'
