@@ -1,6 +1,6 @@
 import * as core from '@actions/core';
 import * as github from '@actions/github';
-import { getContextsFromRelease, getContextsFromPullRequest, IContext } from './contexts';
+import { getContextsFromRelease, getContextsFromPullRequest } from './contexts';
 import processWorkItems, { WORK_ITEM_PATTERN } from './process';
 
 const ENV_VAR_WORK_ITEM_NAME = 'PRIMARY_WORK_ITEM';
@@ -32,12 +32,12 @@ async function run() {
 
   // Contexts is ordered by highest priority
   const contexts = contextInput
-    ? [contextInput ]
+    ? [contextInput]
     : releaseTag
     ? await getContextsFromRelease(token, releaseTag, { includeCommits })
     : await getContextsFromPullRequest(token, { includeCommits });
 
-  core.debug(`Context details:\n${contexts.join('\n')}`);
+  core.debug(`Context details: \n${contexts.join('\n')}`);
 
   const workItems = processWorkItems(contexts, pattern);
 

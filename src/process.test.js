@@ -35,5 +35,5 @@ test('Should produce empty list when no work items found', () => {
   const context = 'This is a test with incorrect work item ENIFP-12abc34';
   const workItems = processWorkItems([context], pattern);
 
-  expect(workItems.length).toBe(0);
+  expect(workItems).toHaveLength(0);
 });

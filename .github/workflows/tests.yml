@@ -45,6 +45,9 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
+      # Should find work item in context provided
+      # -----------
+
       - name: Should find work item in context provided - Act
         id: find-in-context
         uses: ./ # Uses an action in the root directory
@@ -55,7 +58,7 @@ jobs:
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-context.outputs) }}"
 
-      - name: Assert
+      - name: Should find work item in context provided - Assert
         if: >-
           ${{ 
             env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
@@ -64,24 +67,30 @@ jobs:
           }}
         run: exit 1
 
-      - name: Should output work item to env. vars
-        uses: ./ # Uses an action in the root directory
+      # Should output work item to env. vars
+      # -----------
+
+      - name: Should output work item to env. vars - Act
+        uses: ./
         with:
           create-env-variable: true
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
             item and removes its duplicates ENIFP-1234.
 
-      - name: Assert
+      - name: Should output work item to env. vars - Assert
         if: >-
           ${{ 
             env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
           }}
         run: exit 1
 
-      - name: Should find multiple work items in context provided
+      # Should output work item to env. vars
+      # -----------
+
+      - name: Should find multiple work items in context provided - Act
         id: find-many-in-context
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
@@ -93,13 +102,30 @@ jobs:
 
       - run: echo "Test Output - ${{ toJSON(steps.find-many-in-context.outputs) }}"
 
-      - name: Assert
+      - name: Should find multiple work items in context provided - Assert
         if: >-
           ${{ 
             steps.find-many-in-context.outputs.primary != 'ENIFP-1234'
             && steps.find-many-in-context.outputs.result != '["ENIFP-1234","WE-11111"]'
           }}
         run: exit 1
+
+      # Should find work item in branch, not release
+      # -----------
+
+  #      - name: Should find work item in branch not release - Act
+  #        id: find-in-branch-commits
+  #        uses: ./
+  #        with:
+  #          include-commits: false
+  #          release-tag: v1.0.1
+  #          github-token: ${{ secrets.GITHUB_TOKEN }}
+  #
+  #      - run: echo "Test Output - ${{ toJSON(steps.find-in-release-body.outputs) }}"
+  #
+  #      - name: Should find work item in branch not release - Assert
+  #        if: steps.find-in-release-body.outputs.primary != 'FAKE-9999'
+  #        run: exit 1
 
   integrations-pr:
     if: github.event_name == 'pull_request'
@@ -113,19 +139,19 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      - name: Should find work item in PR description context
+      # Should find work item in PR description context
+      # -----------
+
+      - name: Should find work item in PR description context - Act
         id: find-in-pr-context
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
           include-commits: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-context.outputs) }}"
 
-      # TODO: need to be more dynamic here.  PR Title could have a real work item reference
-      # Consider pull the work item from the title if present.
-      # https://docs.github.com/en/graphql/reference/objects#pullrequest
-      - name: Assert
+      - name: Should find work item in PR description context - Assert
         if: >-
           ${{ 
             steps.find-in-pr-context.outputs.primary != 'FAKE-1234'
@@ -144,9 +170,12 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      - name: Should find work item in release body
+      # Should find work item in release body
+      # -----------
+
+      - name: Should find work item in release body - Act
         id: find-in-release-body
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
           include-commits: false
           release-tag: v1.0.1
@@ -154,13 +183,16 @@ jobs:
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-release-body.outputs) }}"
 
-      - name: Assert
+      - name: Should find work item in release body - Assert
         if: steps.find-in-release-body.outputs.primary != 'FAKE-9999'
         run: exit 1
 
-      - name: Should find work item in release body and commits
+      # Should find work item in release body and commits
+      # -----------
+
+      - name: Should find work item in release body and commits - Act
         id: find-in-release-commits
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
           include-commits: true
           release-tag: v1.0.1
@@ -168,7 +200,7 @@ jobs:
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-release-commits.outputs) }}"
 
-      - name: Assert
+      - name: Should find work item in release body and commits - Assert
         if: >-
           ${{ 
             steps.find-in-release-commits.outputs.primary != 'FAKE-9999'

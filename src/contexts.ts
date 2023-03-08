@@ -3,6 +3,12 @@ import { PullRequestEvent } from '@octokit/webhooks-definitions/schema';
 
 export type IContext = string;
 
+// TODO: check the response 404
+// If release not found, then skip investigating release body
+// If tag doesn't existing, attempt to get branch
+// If branch does not exist, attempt to get by sha
+// If not by sha, then throw failed error
+
 export async function getContextsFromPullRequest(token: string, { includeCommits = false } = {}) {
   const payload = github.context.payload as PullRequestEvent;
   const { title, body } = payload.pull_request;

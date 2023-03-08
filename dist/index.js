@@ -7750,7 +7750,7 @@ function run() {
     const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, "g");
     core2.info(`Using pattern [${pattern}] to find work items`);
     const contexts = contextInput ? [contextInput] : releaseTag ? yield getContextsFromRelease(token, releaseTag, { includeCommits }) : yield getContextsFromPullRequest(token, { includeCommits });
-    core2.debug(`Context details:
+    core2.debug(`Context details: 
 ${contexts.join("\n")}`);
     const workItems = processWorkItems(contexts, pattern);
     if (!workItems.length) {
