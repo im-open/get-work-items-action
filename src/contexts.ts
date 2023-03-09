@@ -1,91 +1,114 @@
-import * as github from '@actions/github';
-import { PullRequestEvent } from '@octokit/webhooks-definitions/schema';
+import * as core from '@actions/core';
+import { PullRequest } from '@octokit/webhooks-definitions/schema';
+import { getBranch, getCommitContexts, getRelease, getTag, Octokit } from './api-utils';
 
 export type IContext = string;
 
-// TODO: check the response 404
-// If release not found, then skip investigating release body
-// If tag doesn't existing, attempt to get branch
-// If branch does not exist, attempt to get by sha
-// If not by sha, then throw failed error
+interface ContextOptions {
+  includeCommits?: boolean;
+}
 
-export async function getContextsFromPullRequest(token: string, { includeCommits = false } = {}) {
-  const payload = github.context.payload as PullRequestEvent;
-  const { title, body } = payload.pull_request;
+export enum ReferenceType {
+  unknown = 'unknown',
+  branch = 'branch',
+  tag = 'tag'
+}
+
+export async function getContextsFromPullRequest(
+  pullRequest: PullRequest,
+  octokit?: Octokit,
+  { includeCommits = false }: ContextOptions = {}
+): Promise<IContext[]> {
+  if (!pullRequest) {
+    throw new TypeError('Context is not that of a PR');
+  }
+
+  // https://docs.github.com/en/webhooks-and-events/webhooks/webhook-events-and-payloads#pull_request
+  const { title, body, merge_commit_sha, head } = pullRequest;
+  core.debug(`PR merge commit sha [${merge_commit_sha}]`);
+  core.debug(`PR head sha [${head?.sha}]`);
 
   // Order is important. Title is top priority
   const contexts = [title, body] as IContext[];
 
-  if (!includeCommits || !token) return contexts;
+  if (!includeCommits || !octokit || !merge_commit_sha) return contexts;
 
-  const octokit = github.getOctokit(token);
-  const { number: pull_number } = payload.pull_request;
-  const { owner, repo } = github.context.repo;
-
-  // https://octokit.github.io/rest.js/v18#pulls
-  // https://docs.github.com/en/rest/reference/commits#list-commits
-  const { data: commits } = await octokit.rest.pulls.listCommits({
-    owner,
-    repo,
-    pull_number
-  });
+  const commits = await getCommitContexts(octokit, merge_commit_sha);
 
   // Keep title and body at the beginning of the array
-  return contexts.concat(
-    commits
-      // TODO: order by commit date
-      .reverse() // Place newer commits as higher priority
-      .filter(({ commit }) => commit)
-      .map(({ commit }) => commit.message)
-  );
+  return [...contexts, ...commits];
 }
 
-export async function getContextsFromRelease(
-  token: string,
-  tag: string,
-  { includeCommits = false } = {}
-) {
-  if (!token) return [];
-  const octokit = github.getOctokit(token);
-  const { owner, repo } = github.context.repo;
+async function findContextsFromUnknownReference(
+  reference: string,
+  octokit: Octokit,
+  { includeCommits }: ContextOptions
+): Promise<IContext[]> {
+  if (!octokit) return [];
 
-  // https://docs.github.com/en/rest/reference/releases#get-a-release-by-tag-name
-  const { data: release } = await octokit.rest.repos.getReleaseByTag({
-    owner,
-    repo,
-    tag
-  });
+  const contexts: IContext[] = [];
 
-  if (!release) {
-    throw new TypeError('Release tag does not exist');
+  console.info(`Attempting to lookup unknown reference [${reference}] by release name`);
+  const release = await getRelease(octokit, reference);
+  if (release) {
+    contexts.push(release.name as IContext);
+    contexts.push(release.body as IContext);
   }
 
-  const contexts = [release.body] as IContext[];
+  if (!includeCommits && release) return contexts;
+  if (!release) {
+    console.info(`Release [${reference}] not found, attempting lookup as tag`);
+  }
 
-  if (!includeCommits) return contexts;
+  const tag = await getTag(octokit, release ? release.tag_name : reference);
+  if (!tag) {
+    console.debug(`Tag [${reference}] not found, attempting lookup as branch`);
+  }
 
-  // https://octokit.github.io/rest.js/v18#git-get-ref
-  // https://docs.github.com/en/rest/reference/git#get-a-reference
-  const { sha } = (
-    await octokit.rest.git.getRef({
-      owner,
-      repo,
-      ref: `tags/${tag}`
-    })
-  ).data.object;
+  const branch = await getBranch(octokit, reference);
+  if (!branch) {
+    console.debug(`Branch [${reference}] not found, attempting lookup as sha`);
+  }
 
-  const { data: commits } = await octokit.rest.repos.listCommits({
-    owner,
-    repo,
-    sha
-  });
+  const sha = tag?.object.sha ?? branch?.object.sha ?? reference;
+  const commits = await getCommitContexts(octokit, sha);
 
   // Keep body at the beginning of the array
-  return contexts.concat(
-    commits
-      // TODO: order by commit date
-      .reverse() // Place newer commits as higher priority
-      .filter(({ commit }) => commit)
-      .map(({ commit }) => commit.message)
-  );
+  return [...contexts, ...commits];
+}
+
+export async function getContextsFromReference(
+  rawReference: string,
+  octokit: Octokit,
+  options: ContextOptions = { includeCommits: false }
+): Promise<IContext[]> {
+  let referenceType: ReferenceType = ReferenceType.unknown;
+
+  if (rawReference.startsWith('refs/head/')) {
+    referenceType = ReferenceType.branch;
+  }
+  if (rawReference.startsWith('refs/tags/')) {
+    referenceType = ReferenceType.tag;
+  }
+
+  const reference =
+    referenceType === ReferenceType.unknown
+      ? rawReference
+      : rawReference.replace(/^refs\/(heads|tags)\//gi, '').trim();
+
+  if (referenceType === ReferenceType.branch) {
+    console.info(`Search for work items by branch [${reference}]`);
+    const branch = await getTag(octokit, reference);
+    if (!branch) throw new TypeError(`Branch [${reference}] is not found`);
+    return await getCommitContexts(octokit, branch.object.sha);
+  }
+
+  if (referenceType === ReferenceType.tag) {
+    console.info(`Search for work items by tag [${reference}]`);
+    const tag = await getTag(octokit, reference);
+    if (!tag) throw new TypeError(`Tag [${reference}] is not found`);
+    return await getCommitContexts(octokit, tag.object.sha);
+  }
+
+  return await findContextsFromUnknownReference(reference, octokit, options);
 }

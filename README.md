@@ -34,16 +34,16 @@ Within the description of the PR, identifies multiple work items.
 
 ## Inputs
 
-| Parameter             | Is Required | Default             | Description                                                                                             |
-| --------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
-| `context`             | false       |                     | Identify work items in context input instead of the current PR or release context.                      |
-| `pattern`             | false       | `\b[a-zA-Z]+-\d+\b` | Regular expression used in identifying work items.                                                      |
-| `to-delimited-list`   | false       | `false`             | Set output result to delimited list.                                                                    |
-| `list-delimiter`      | false       | `false`             | Seperate work items with this delimiter.                                                                |
-| `create-env-variable` | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                             |
-| `include-commits`     | false       | `false`             | Include search for work items in commits found within the PR or provided release tag.                   |
-| `release-tag`         | false       | `false`             | Release tag to search for work items.                                                                   |
-| `github-token`        | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts |
+| Parameter             | Is Required | Default             | Description                                                                                                                                                                                                         |
+| --------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `context`             | false       |                     | Identify work items in context input instead of the current PR or release context.                                                                                                                                  |
+| `patterns`            | false       | `\b[a-zA-Z]+-\d+\b` | Expressions used in identifying work items.                                                                                                                                                                         |
+| `to-delimited-list`   | false       | `false`             | Set output result to delimited list.                                                                                                                                                                                |
+| `list-delimiter`      | false       |                     | Separate work items with this delimiter.                                                                                                                                                                            |
+| `create-env-variable` | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                                                                                                                                         |
+| `include-commits`     | false       | `false`             | Include searching for work items in commits found within the PR or release. Pulls up to 100 commits.<br/>If a branch, tag or sha is used instead, will look within commits even if this variable is set to `false`. |
+| `reference`           | false       |                     | Release, tag, branch or sha to search for work items. You can also pass the fully-formed ref from `github.ref` context.                                                                                             |
+| `github-token`        | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts                                                                                                             |
 
 > If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
 

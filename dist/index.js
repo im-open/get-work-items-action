@@ -1,10 +1,27 @@
 "use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
+var __defProps = Object.defineProperties;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
 var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getOwnPropSymbols = Object.getOwnPropertySymbols;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __propIsEnum = Object.prototype.propertyIsEnumerable;
+var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __spreadValues = (a, b) => {
+  for (var prop in b ||= {})
+    if (__hasOwnProp.call(b, prop))
+      __defNormalProp(a, prop, b[prop]);
+  if (__getOwnPropSymbols)
+    for (var prop of __getOwnPropSymbols(b)) {
+      if (__propIsEnum.call(b, prop))
+        __defNormalProp(a, prop, b[prop]);
+    }
+  return a;
+};
+var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 var __esm = (fn, res) => function __init() {
   return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
 };
@@ -738,7 +755,7 @@ var require_tunnel = __commonJS({
         connectOptions.headers = connectOptions.headers || {};
         connectOptions.headers["Proxy-Authorization"] = "Basic " + new Buffer(connectOptions.proxyAuth).toString("base64");
       }
-      debug3("making CONNECT request");
+      debug5("making CONNECT request");
       var connectReq = self.request(connectOptions);
       connectReq.useChunkedEncodingByDefault = false;
       connectReq.once("response", onResponse);
@@ -758,7 +775,7 @@ var require_tunnel = __commonJS({
         connectReq.removeAllListeners();
         socket.removeAllListeners();
         if (res.statusCode !== 200) {
-          debug3(
+          debug5(
             "tunneling socket could not be established, statusCode=%d",
             res.statusCode
           );
@@ -770,7 +787,7 @@ var require_tunnel = __commonJS({
           return;
         }
         if (head.length > 0) {
-          debug3("got illegal response body from proxy");
+          debug5("got illegal response body from proxy");
           socket.destroy();
           var error = new Error("got illegal response body from proxy");
           error.code = "ECONNRESET";
@@ -778,13 +795,13 @@ var require_tunnel = __commonJS({
           self.removeSocket(placeholder);
           return;
         }
-        debug3("tunneling connection has established");
+        debug5("tunneling connection has established");
         self.sockets[self.sockets.indexOf(placeholder)] = socket;
         return cb(socket);
       }
       function onError(cause) {
         connectReq.removeAllListeners();
-        debug3(
+        debug5(
           "tunneling socket could not be established, cause=%s\n",
           cause.message,
           cause.stack
@@ -846,9 +863,9 @@ var require_tunnel = __commonJS({
       }
       return target;
     }
-    var debug3;
+    var debug5;
     if (process.env.NODE_DEBUG && /\btunnel\b/.test(process.env.NODE_DEBUG)) {
-      debug3 = function() {
+      debug5 = function() {
         var args = Array.prototype.slice.call(arguments);
         if (typeof args[0] === "string") {
           args[0] = "TUNNEL: " + args[0];
@@ -858,10 +875,10 @@ var require_tunnel = __commonJS({
         console.error.apply(console, args);
       };
     } else {
-      debug3 = function() {
+      debug5 = function() {
       };
     }
-    exports.debug = debug3;
+    exports.debug = debug5;
   }
 });
 
@@ -2105,14 +2122,14 @@ var require_core = __commonJS({
       return val.trim();
     }
     exports.getInput = getInput2;
-    function getMultilineInput(name, options) {
+    function getMultilineInput2(name, options) {
       const inputs = getInput2(name, options).split("\n").filter((x) => x !== "");
       if (options && options.trimWhitespace === false) {
         return inputs;
       }
       return inputs.map((input) => input.trim());
     }
-    exports.getMultilineInput = getMultilineInput;
+    exports.getMultilineInput = getMultilineInput2;
     function getBooleanInput2(name, options) {
       const trueValue = ["true", "True", "TRUE"];
       const falseValue = ["false", "False", "FALSE"];
@@ -2147,10 +2164,10 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       return process.env["RUNNER_DEBUG"] === "1";
     }
     exports.isDebug = isDebug;
-    function debug3(message) {
+    function debug5(message) {
       command_1.issueCommand("debug", {}, message);
     }
-    exports.debug = debug3;
+    exports.debug = debug5;
     function error(message, properties = {}) {
       command_1.issueCommand("error", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
@@ -6277,7 +6294,7 @@ var require_dist_node8 = __commonJS({
     }
     var VERSION = "3.6.0";
     var _excluded = ["authStrategy"];
-    var Octokit = class {
+    var Octokit2 = class {
       constructor(options = {}) {
         const hook = new beforeAfterHook.Collection();
         const requestDefaults = {
@@ -6375,9 +6392,9 @@ var require_dist_node8 = __commonJS({
         return NewOctokit;
       }
     };
-    Octokit.VERSION = VERSION;
-    Octokit.plugins = [];
-    exports.Octokit = Octokit;
+    Octokit2.VERSION = VERSION;
+    Octokit2.plugins = [];
+    exports.Octokit = Octokit2;
   }
 });
 
@@ -7644,133 +7661,269 @@ var require_github = __commonJS({
 });
 
 // src/index.ts
-var core2 = __toESM(require_core());
-var github2 = __toESM(require_github());
+var core4 = __toESM(require_core());
+var import_github2 = __toESM(require_github());
 
 // src/contexts.ts
-var github = __toESM(require_github());
-function getContextsFromPullRequest(_0) {
-  return __async(this, arguments, function* (token2, { includeCommits: includeCommits2 = false } = {}) {
-    const payload = github.context.payload;
-    const { title, body } = payload.pull_request;
-    const contexts = [title, body];
-    if (!includeCommits2 || !token2)
-      return contexts;
-    const octokit = github.getOctokit(token2);
-    const { number: pull_number } = payload.pull_request;
-    const { owner, repo } = github.context.repo;
-    const { data: commits } = yield octokit.rest.pulls.listCommits({
-      owner,
-      repo,
-      pull_number
-    });
-    return contexts.concat(
-      commits.reverse().filter(({ commit }) => commit).map(({ commit }) => commit.message)
-    );
+var core2 = __toESM(require_core());
+
+// src/api-utils.ts
+var core = __toESM(require_core());
+var import_github = __toESM(require_github());
+var COMMITS_FROM_MONTHS_BACK = 8;
+var TOTAL_COMMIT_RESULTS = 100;
+function getTag(octokit, tag) {
+  return __async(this, null, function* () {
+    if (!tag)
+      throw new TypeError("Tag is empty");
+    try {
+      const { data: foundTag } = yield octokit.rest.git.getRef(__spreadProps(__spreadValues({}, import_github.context.repo), {
+        ref: `tags/${tag}`
+      }));
+      return foundTag;
+    } catch (e) {
+      if (e.status === 404) {
+        core.debug(`Tag not found [${tag}]`);
+        return null;
+      }
+      throw new Error(`Retrieving ref by tag [${tag}] failed with the following error: ${e}`);
+    }
   });
 }
-function getContextsFromRelease(_0, _1) {
-  return __async(this, arguments, function* (token2, tag, { includeCommits: includeCommits2 = false } = {}) {
-    if (!token2)
-      return [];
-    const octokit = github.getOctokit(token2);
-    const { owner, repo } = github.context.repo;
-    const { data: release } = yield octokit.rest.repos.getReleaseByTag({
-      owner,
-      repo,
-      tag
-    });
-    if (!release) {
-      throw new TypeError("Release tag does not exist");
+function getBranch(octokit, branch) {
+  return __async(this, null, function* () {
+    if (!branch)
+      throw new TypeError("Branch is empty");
+    try {
+      const { data: foundBranch } = yield octokit.rest.git.getRef(__spreadProps(__spreadValues({}, import_github.context.repo), {
+        ref: `heads/${branch}`
+      }));
+      return foundBranch;
+    } catch (e) {
+      if (e.status === 404) {
+        core.debug(`Branch not found [${branch}]`);
+        return null;
+      }
+      throw new Error(`Retrieving ref by branch [${branch}] failed with the following error: ${e}`);
     }
-    const contexts = [release.body];
-    if (!includeCommits2)
+  });
+}
+function getRelease(octokit, tag) {
+  return __async(this, null, function* () {
+    if (!tag)
+      throw new TypeError("Tag is empty");
+    try {
+      const { data: release } = yield octokit.rest.repos.getReleaseByTag(__spreadProps(__spreadValues({}, import_github.context.repo), {
+        tag
+      }));
+      return release;
+    } catch (e) {
+      if (e.status === 404) {
+        core.debug(`Release not found [${tag}]`);
+        return null;
+      }
+      throw new Error(`Retrieving release by tag [${tag}] failed with the following error: ${e}`);
+    }
+  });
+}
+function getCommitContexts(octokit, reference) {
+  return __async(this, null, function* () {
+    var _a;
+    if (!reference)
+      throw new TypeError("Missing reference");
+    const since = /* @__PURE__ */ new Date();
+    since.setMonth(-1 * COMMITS_FROM_MONTHS_BACK);
+    try {
+      const { data: commits } = yield octokit.rest.repos.listCommits(__spreadProps(__spreadValues({}, import_github.context.repo), {
+        sha: reference,
+        since: since.toISOString(),
+        per_page: TOTAL_COMMIT_RESULTS
+      }));
+      console.info(`Found ${(_a = commits == null ? void 0 : commits.length) != null ? _a : 0} commits in reference [${reference}]`);
+      if (!commits)
+        return [];
+      core.debug(`Commit details: ${JSON.stringify(commits)}`);
+      return commits.map(({ commit }) => commit.message).reverse();
+    } catch (e) {
+      if (e.status === 404) {
+        core.debug(`No commits found with reference [${reference}]`);
+        return [];
+      }
+      throw new Error(`Retrieving commits [${reference}] failed with the following error: ${e}`);
+    }
+  });
+}
+
+// src/contexts.ts
+function getContextsFromPullRequest(_0, _1) {
+  return __async(this, arguments, function* (pullRequest, octokit, { includeCommits: includeCommits2 = false } = {}) {
+    if (!pullRequest) {
+      throw new TypeError("Context is not that of a PR");
+    }
+    const { title, body, merge_commit_sha, head } = pullRequest;
+    core2.debug(`PR merge commit sha [${merge_commit_sha}]`);
+    core2.debug(`PR head sha [${head == null ? void 0 : head.sha}]`);
+    const contexts = [title, body];
+    if (!includeCommits2 || !octokit || !merge_commit_sha)
       return contexts;
-    const { sha } = (yield octokit.rest.git.getRef({
-      owner,
-      repo,
-      ref: `tags/${tag}`
-    })).data.object;
-    const { data: commits } = yield octokit.rest.repos.listCommits({
-      owner,
-      repo,
-      sha
-    });
-    return contexts.concat(
-      commits.reverse().filter(({ commit }) => commit).map(({ commit }) => commit.message)
-    );
+    const commits = yield getCommitContexts(octokit, merge_commit_sha);
+    return [
+      ...contexts,
+      ...commits
+    ];
+  });
+}
+function findContextsFromUnknownReference(_0, _1, _2) {
+  return __async(this, arguments, function* (reference, octokit, { includeCommits: includeCommits2 }) {
+    var _a, _b;
+    if (!octokit)
+      return [];
+    let contexts = [];
+    console.info(`Attempting to lookup unknown reference [${reference}] by release name`);
+    const release = yield getRelease(octokit, reference);
+    if (release) {
+      contexts.push(release.name);
+      contexts.push(release.body);
+    }
+    if (!includeCommits2 && release)
+      return contexts;
+    if (!release) {
+      console.info(`Release [${reference}] not found, attempting lookup as tag`);
+    }
+    const tag = yield getTag(octokit, release ? release.tag_name : reference);
+    if (!tag) {
+      console.debug(`Tag [${reference}] not found, attempting lookup as branch`);
+    }
+    const branch = yield getBranch(octokit, reference);
+    if (!branch) {
+      console.debug(`Branch [${reference}] not found, attempting lookup as sha`);
+    }
+    const sha = (_b = (_a = tag == null ? void 0 : tag.object.sha) != null ? _a : branch == null ? void 0 : branch.object.sha) != null ? _b : reference;
+    const commits = yield getCommitContexts(octokit, sha);
+    return [
+      ...contexts,
+      ...commits
+    ];
+  });
+}
+function getContextsFromReference(_0, _1) {
+  return __async(this, arguments, function* (rawReference, octokit, options = { includeCommits: false }) {
+    let referenceType = "unknown" /* unknown */;
+    if (rawReference.startsWith("refs/head/")) {
+      referenceType = "branch" /* branch */;
+    }
+    if (rawReference.startsWith("refs/tags/")) {
+      referenceType = "tag" /* tag */;
+    }
+    let reference = referenceType === "unknown" /* unknown */ ? rawReference : rawReference.replace(/^refs\/(heads|tags)\//gi, "").trim();
+    if (referenceType === "branch" /* branch */) {
+      console.info(`Search for work items by branch [${reference}]`);
+      const branch = yield getTag(octokit, reference);
+      if (!branch)
+        throw new TypeError(`Branch [${reference}] is not found`);
+      return yield getCommitContexts(octokit, branch.object.sha);
+    }
+    if (referenceType === "tag" /* tag */) {
+      console.info(`Search for work items by tag [${reference}]`);
+      const tag = yield getTag(octokit, reference);
+      if (!tag)
+        throw new TypeError(`Tag [${reference}] is not found`);
+      return yield getCommitContexts(octokit, tag.object.sha);
+    }
+    return yield findContextsFromUnknownReference(reference, octokit, options);
   });
 }
 
 // src/process.ts
-var core = __toESM(require_core());
+var core3 = __toESM(require_core());
 var WORK_ITEM_PATTERN = "\\b[a-zA-Z]+-\\d+\\b";
-function identifyWorkItems(context3, pattern) {
-  var _a;
-  if (!pattern)
+function identifyWorkItems(context3, patterns) {
+  if (!patterns)
     throw new TypeError("Missing pattern");
-  const matches = [...(_a = context3 == null ? void 0 : context3.matchAll(pattern)) != null ? _a : []];
-  core.debug(`Detailed matches: ${JSON.stringify(matches, void 0, 2)}`);
+  const matches = patterns.reduce((accumulator, pattern) => {
+    var _a;
+    return [
+      ...accumulator,
+      ...(_a = context3 == null ? void 0 : context3.matchAll(pattern)) != null ? _a : []
+    ];
+  }, []);
+  core3.debug(`Detailed matches: ${JSON.stringify(matches, void 0, 2)}`);
   return matches.flat().filter((workItem) => workItem);
 }
-function reduceWorkItems(identifiedWorkItems) {
+function processWorkItems(contexts, patterns) {
+  const identifiedWorkItems = contexts.flatMap((context3) => identifyWorkItems(context3, patterns));
   if (identifiedWorkItems.length < 2)
     return identifiedWorkItems;
-  return identifiedWorkItems.filter(
-    (workItem, index, array) => workItem && array.indexOf(workItem) === index
-  );
-}
-function processWorkItems(contexts, pattern) {
-  const identifiedWorkItems = contexts.flatMap((context3) => identifyWorkItems(context3, pattern));
-  return reduceWorkItems(identifiedWorkItems).map((workItem) => workItem.trim());
+  return identifiedWorkItems.filter(Boolean).map((x) => x.trim().toUpperCase()).filter((workItem, index, array) => workItem && array.indexOf(workItem) === index);
 }
 
 // src/index.ts
 var ENV_VAR_WORK_ITEM_NAME = "PRIMARY_WORK_ITEM";
-var token = core2.getInput("github-token");
+var token = core4.getInput("github-token");
 if (token)
-  core2.setSecret(token);
-var contextInput = core2.getInput("context");
-var patternInput = core2.getInput("pattern");
-var listDelimiter = core2.getInput("list-delimiter");
-var releaseTag = core2.getInput("release-tag");
-var createEnvVariable = core2.getBooleanInput("create-env-variable");
-var isResultDelimitedList = core2.getBooleanInput("to-delimited-list");
-var includeCommits = core2.getBooleanInput("include-commits");
+  core4.setSecret(token);
+var contextInput = core4.getInput("context");
+var patternsInput = core4.getMultilineInput("pattern", { trimWhitespace: true });
+var listDelimiter = core4.getInput("list-delimiter");
+var referenceInput = core4.getInput("reference");
+var createEnvVariable = core4.getBooleanInput("create-env-variable");
+var isResultDelimitedList = core4.getBooleanInput("to-delimited-list");
+var includeCommits = core4.getBooleanInput("include-commits");
+var isPullRequest = import_github2.context.eventName === "pull_request";
 function run() {
   return __async(this, null, function* () {
-    if (!(patternInput == null ? void 0 : patternInput.trim()))
-      throw new TypeError("pattern cannot be empty");
-    if (!contextInput && github2.context.eventName !== "pull_request" && (!token || !releaseTag))
-      throw new TypeError("GitHub token and tag is required when parsing work items from release");
-    if (!contextInput && !token && includeCommits)
-      throw new TypeError(
-        "GitHub token is required when context is empty and include commits from PR"
-      );
-    const pattern = new RegExp(patternInput || WORK_ITEM_PATTERN, "g");
-    core2.info(`Using pattern [${pattern}] to find work items`);
-    const contexts = contextInput ? [contextInput] : releaseTag ? yield getContextsFromRelease(token, releaseTag, { includeCommits }) : yield getContextsFromPullRequest(token, { includeCommits });
-    core2.debug(`Context details: 
+    if ((!token || !referenceInput) && !contextInput && !isPullRequest) {
+      core4.setFailed("GitHub token and reference [release, tag, branch or sha] is required when parsing work items not from a PR");
+      return;
+    }
+    if (isPullRequest && referenceInput) {
+      core4.setFailed("Cannot search for work items in both a reference [release, tag, branch or sha] and a Pull Request");
+      return;
+    }
+    if (!token && includeCommits) {
+      core4.setFailed("GitHub token is required when attempting to search for work items within commits");
+      return;
+    }
+    const patterns = patternsInput.length ? patternsInput.map((pattern) => new RegExp(pattern, "gi")) : [new RegExp(WORK_ITEM_PATTERN, "g")];
+    core4.info(`Using patterns [${patterns.join(", ")}] to find work items`);
+    let octokit;
+    if (token)
+      octokit = (0, import_github2.getOctokit)(token);
+    const unfilteredContexts = [[contextInput]];
+    if (isPullRequest) {
+      const { pull_request } = import_github2.context.payload;
+      unfilteredContexts.push(yield getContextsFromPullRequest(pull_request, octokit, { includeCommits }));
+    }
+    const reference = referenceInput || import_github2.context.ref;
+    if (octokit) {
+      unfilteredContexts.push(yield getContextsFromReference(reference, octokit, { includeCommits }));
+    }
+    const contexts = unfilteredContexts.flat().filter(Boolean);
+    if (!contexts.length) {
+      core4.setFailed("No contexts to search for work items");
+      return;
+    }
+    core4.debug(`Context details: 
 ${contexts.join("\n")}`);
-    const workItems = processWorkItems(contexts, pattern);
+    const workItems = processWorkItems(contexts, patterns);
     if (!workItems.length) {
-      core2.warning(`No work items found in context with pattern [${pattern}]`);
+      core4.warning(`No work items found in context using patterns [${patterns.join(", ")}]`);
       return;
     }
     const primaryWorkItem = workItems[0];
-    core2.setOutput("primary", primaryWorkItem);
-    core2.info(`Set output var: primary = ${primaryWorkItem}`);
+    core4.setOutput("primary", primaryWorkItem);
+    core4.info(`Set output var: primary = ${primaryWorkItem}`);
     const result = isResultDelimitedList ? workItems.join(listDelimiter) : JSON.stringify(workItems);
-    core2.setOutput("result", result);
-    core2.info(`Set output var: result = ${result}`);
+    core4.setOutput("result", result);
+    core4.info(`Set output var: result = ${result}`);
     if (createEnvVariable) {
-      core2.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
-      core2.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
+      core4.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
+      core4.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
     }
   });
 }
 run().catch((error) => {
-  core2.setFailed(error.message);
+  core4.setFailed(error.message);
 });
 /*! Bundled license information:
 

@@ -110,23 +110,6 @@ jobs:
           }}
         run: exit 1
 
-      # Should find work item in branch, not release
-      # -----------
-
-  #      - name: Should find work item in branch not release - Act
-  #        id: find-in-branch-commits
-  #        uses: ./
-  #        with:
-  #          include-commits: false
-  #          release-tag: v1.0.1
-  #          github-token: ${{ secrets.GITHUB_TOKEN }}
-  #
-  #      - run: echo "Test Output - ${{ toJSON(steps.find-in-release-body.outputs) }}"
-  #
-  #      - name: Should find work item in branch not release - Assert
-  #        if: steps.find-in-release-body.outputs.primary != 'FAKE-9999'
-  #        run: exit 1
-
   integrations-pr:
     if: github.event_name == 'pull_request'
     strategy:
@@ -146,7 +129,6 @@ jobs:
         id: find-in-pr-context
         uses: ./
         with:
-          include-commits: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-context.outputs) }}"
@@ -159,7 +141,23 @@ jobs:
           }}
         run: exit 1
 
-  integrations-release:
+      # Should find work item in PR commits
+      # -----------
+
+      - name: Should find work item in PR commits  - Act
+        id: find-in-pr-commits
+        uses: ./
+        with:
+          include-commits: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-commits.outputs) }}"
+
+      - name: Should find work item in PR commits  - Assert
+        if: steps.find-in-pr-commits.outputs.primary != ''
+        run: exit 1
+
+  integrations-reference:
     strategy:
       fail-fast: false
       matrix:
@@ -178,7 +176,7 @@ jobs:
         uses: ./
         with:
           include-commits: false
-          release-tag: v1.0.1
+          reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-release-body.outputs) }}"
@@ -195,7 +193,7 @@ jobs:
         uses: ./
         with:
           include-commits: true
-          release-tag: v1.0.1
+          reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-release-commits.outputs) }}"
@@ -206,4 +204,53 @@ jobs:
             steps.find-in-release-commits.outputs.primary != 'FAKE-9999'
             && contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-1234')
           }}
+        run: exit 1
+
+      # Should find work item in branch, not release
+      # -----------
+
+      - name: Should find work item in branch commits - Act
+        id: find-in-branch-commits
+        uses: ./
+        with:
+          include-commits: false # Should ignore
+          reference: ${{ github.ref_name }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-branch-commits.outputs) }}"
+
+      - name: Should find work item in branch commits - Assert
+        if: steps.find-in-branch-commits.outputs.primary != ''
+        run: exit 1
+
+      # Should find work item in fully-formed ref
+      # -----------
+
+      - name: Should find work items in fully-formed ref commits - Act
+        id: find-in-ref-commits
+        uses: ./
+        with:
+          reference: ${{ github.ref }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-ref-commits.outputs) }}"
+
+      - name: Should find work items in fully-formed ref commits - Assert
+        if: steps.find-in-ref-commits.outputs.primary != ''
+        run: exit 1
+
+      # Should find work item in branch, not release
+      # -----------
+
+      - name: Should find work items in sha related commits - Act
+        id: find-in-sha-commits
+        uses: ./
+        with:
+          reference: ${{ github.sha }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-sha-commits.outputs) }}"
+
+      - name: Should find work items in sha related commits - Assert
+        if: steps.find-in-sha-commits.outputs.primary != ''
         run: exit 1

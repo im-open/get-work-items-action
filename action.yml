@@ -11,8 +11,8 @@ inputs:
     description: Identify work items in context instead of the current PR context
     required: false
 
-  pattern:
-    description: Pattern used to identify work items
+  patterns:
+    description: Expressions used to identify work items
     required: true
     default: \b[a-zA-Z]+-\d+\b
 
@@ -22,7 +22,7 @@ inputs:
     default: 'false'
 
   list-delimiter:
-    description: Seperate work items with delimiter
+    description: Separate work items with delimiter
     required: false
     default: ','
 
@@ -32,12 +32,12 @@ inputs:
     default: 'false'
 
   include-commits:
-    description: Include search for work items in commits found within the PR
+    description: Include searching for work items in commits found within the PR or release. If a branch, tag or sha is used instead, will look within commits even if this variable is set to false
     required: false
     default: 'false'
 
-  release-tag:
-    description: Lookup work items from within a release's description
+  reference:
+    description: Release, tag, branch or sha to search for work items
     required: false
 
 runs:

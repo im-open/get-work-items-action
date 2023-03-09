@@ -3,29 +3,30 @@ import * as core from '@actions/core';
 
 export type WorkItem = string;
 
-const WORK_ITEM_PATTERN = '\\b[a-zA-Z]+-\\d+\\b';
+export const WORK_ITEM_PATTERN = '\\b[a-zA-Z]+-\\d+\\b';
 
-function identifyWorkItems(context: IContext, pattern: RegExp): WorkItem[] {
-  if (!pattern) throw new TypeError('Missing pattern');
+function identifyWorkItems(context: IContext, patterns: RegExp[]): WorkItem[] {
+  if (!patterns) throw new TypeError('Missing pattern');
 
-  const matches = [...(context?.matchAll(pattern) ?? [])];
+  const matches = patterns.reduce<RegExpMatchArray[]>(
+    (accumulator, pattern) => [...accumulator, ...(context?.matchAll(pattern) ?? [])],
+    []
+  );
 
   core.debug(`Detailed matches: ${JSON.stringify(matches, undefined, 2)}`);
   return matches.flat().filter(workItem => workItem);
 }
 
-function reduceWorkItems(identifiedWorkItems: IContext[]) {
+export default function processWorkItems(contexts: WorkItem[], patterns: RegExp[]): IContext[] {
+  const identifiedWorkItems = contexts.flatMap(context => identifyWorkItems(context, patterns));
   if (identifiedWorkItems.length < 2) return identifiedWorkItems;
 
-  // Remove duplicates
-  return identifiedWorkItems.filter(
-    (workItem, index, array) => workItem && array.indexOf(workItem) === index
+  return (
+    identifiedWorkItems
+      .filter(Boolean)
+      .map(x => x.trim().toUpperCase())
+
+      // Remove duplicates
+      .filter((workItem, index, array) => workItem && array.indexOf(workItem) === index)
   );
 }
-
-export default function processWorkItems(contexts: WorkItem[], pattern: RegExp): IContext[] {
-  const identifiedWorkItems = contexts.flatMap(context => identifyWorkItems(context, pattern));
-  return reduceWorkItems(identifiedWorkItems).map(workItem => workItem.trim());
-}
-
-export { WORK_ITEM_PATTERN };
