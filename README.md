@@ -21,6 +21,25 @@ WE-1234: My Title
 
 Within the description of the PR, identifies multiple work items.
 
+## Resolved
+
+If a work item exists in the title of the PR, it is considered resolved and the primary item.
+
+For work items listed in the PR description or in commits by default they are not marked as resolved.
+You may marked work items as resolved by adding one of the prefixes (similar to [closing a GitHub Issue]):
+
+close
+closes
+closed
+fix
+fixes
+fixed
+resolve
+resolves
+resolved
+
+`resolves TW-1234`
+
 ## Index
 
 - [Inputs](#inputs)
@@ -40,19 +59,23 @@ Within the description of the PR, identifies multiple work items.
 | `patterns`            | false       | `\b[a-zA-Z]+-\d+\b` | Expressions used in identifying work items.                                                                                                                                                                         |
 | `to-delimited-list`   | false       | `false`             | Set output result to delimited list.                                                                                                                                                                                |
 | `list-delimiter`      | false       |                     | Separate work items with this delimiter.                                                                                                                                                                            |
-| `create-env-variable` | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                                                                                                                                         |
 | `include-commits`     | false       | `false`             | Include searching for work items in commits found within the PR or release. Pulls up to 100 commits.<br/>If a branch, tag or sha is used instead, will look within commits even if this variable is set to `false`. |
-| `reference`           | false       |                     | Release, tag, branch or sha to search for work items. You can also pass the fully-formed ref from `github.ref` context.                                                                                             |
+| `reference`           | false       |                     | Release, tag, branch or sha to search for work items. You can also pass the fully-formed ref from `github.ref` context. If not used, defaults to the current workflows context.                                     |
 | `github-token`        | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts                                                                                                             |
+| `create-env-variable` | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                                                                                                                                         |
+| `only-resolved`       | false       | `false`             | Only return in `result` output the resolved work items                                                                                                                                                              |
+| `fail-on-missing`     | false       | `false`             | Fail if no work items are found                                                                                                                                                                                     |
+| `fail-on-error`       | false       | `true`              | Fail on missing context                                                                                                                                                                                             |
 
 > If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
 
 ## Outputs
 
-| Output    | Description                            |
-| --------- | -------------------------------------- |
-| `result`  | List of work items ordered by priority |
-| `primary` | Highest prioritized work item          |
+| Output     | Description                                                           |
+| ---------- | --------------------------------------------------------------------- |
+| `result`   | List of all work items (resolved and orphaned) ordered by priority.   |
+| `primary`  | Highest prioritized work item that is resolved. i.e. PR title.        |
+| `resolved` | List of work items marked as resolved and in title of PR by priority. |
 
 ## Usage Examples
 
@@ -70,7 +93,7 @@ jobs:
         # Step variables
         env.PRIMARY_WORK_ITEM = 'WE-1234'
         outputs.primary = 'WE-1234'
-        outputs.result = '["WE-1234"]'
+        outputs.resolved = '["WE-1234"]'
 
       - name: Get work items from PR or Release
         uses: im-open/get-work-items@latest

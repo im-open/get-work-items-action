@@ -1,6 +1,6 @@
 name: Get work items
 author: Brady Clifford
-description: Parses out work items from PR title, description and its branch's comments
+description: Parses out work items from PR title, description and its related commits
 
 inputs:
   github-token:
@@ -39,6 +39,33 @@ inputs:
   reference:
     description: Release, tag, branch or sha to search for work items
     required: false
+
+  bypass-missing-labels:
+    description: When 'fail-on-missing' enabled, ignore when one of these labels are present on the PR
+    required: false
+    default: |
+      supporting-production
+      non-production
+
+  only-resolved:
+    description: Only return in 'result' output the resolved work items
+    required: false
+    default: 'false'
+
+  fail-on-missing:
+    description: Fail if no work items are found
+    required: false
+    default: 'false'
+
+  fail-on-error:
+    description: Fail on missing context
+    required: false
+    default: 'true'
+
+  override-constraints:
+    description: Mainly used for running specific tests on a PR
+    required: false
+    default: 'false'
 
 runs:
   using: 'node16'

@@ -1,6 +1,7 @@
-import processWorkItems, { WORK_ITEM_PATTERN } from './process';
+import { DEFAULT_WORK_ITEM_PATTERN } from './globals';
+import processWorkItems from './process';
 
-const pattern = new RegExp(WORK_ITEM_PATTERN, 'gi');
+const pattern = DEFAULT_WORK_ITEM_PATTERN;
 
 test('Should find work item in context provided', () => {
   const context =

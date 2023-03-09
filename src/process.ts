@@ -1,9 +1,5 @@
-import { IContext } from './contexts';
 import * as core from '@actions/core';
-
-export type WorkItem = string;
-
-export const WORK_ITEM_PATTERN = '\\b[a-zA-Z]+-\\d+\\b';
+import { IContext, WorkItem } from './globals';
 
 function identifyWorkItems(context: IContext, patterns: RegExp[]): WorkItem[] {
   if (!patterns) throw new TypeError('Missing pattern');
@@ -13,7 +9,10 @@ function identifyWorkItems(context: IContext, patterns: RegExp[]): WorkItem[] {
     []
   );
 
-  core.debug(`Detailed matches: ${JSON.stringify(matches, undefined, 2)}`);
+  if (matches.length) {
+    core.debug(`Detailed matches: ${JSON.stringify(matches, undefined, 2)}`);
+  }
+
   return matches.flat().filter(workItem => workItem);
 }
 

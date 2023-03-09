@@ -136,7 +136,7 @@ jobs:
       - name: Should find work item in PR description context - Assert
         if: >-
           ${{ 
-            steps.find-in-pr-context.outputs.primary != 'FAKE-1234'
+            steps.find-in-pr-context.outputs.primary == ''
             && contains(fromJSON(steps.find-in-pr-context.outputs.result), 'FAKE-1234')
           }}
         run: exit 1
@@ -154,10 +154,14 @@ jobs:
       - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-commits.outputs) }}"
 
       - name: Should find work item in PR commits  - Assert
-        if: steps.find-in-pr-commits.outputs.primary != ''
+        if: >-
+          ${{ 
+            steps.find-in-pr-commits.outputs.primary == ''
+            && contains(fromJSON(steps.find-in-pr-context.outputs.result), 'FAKE-1234')
+          }}
         run: exit 1
 
-  integrations-reference:
+  integrations-release:
     strategy:
       fail-fast: false
       matrix:
@@ -175,6 +179,7 @@ jobs:
         id: find-in-release-body
         uses: ./
         with:
+          override-constraints: true
           include-commits: false
           reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -182,7 +187,7 @@ jobs:
       - run: echo "Test Output - ${{ toJSON(steps.find-in-release-body.outputs) }}"
 
       - name: Should find work item in release body - Assert
-        if: steps.find-in-release-body.outputs.primary != 'FAKE-9999'
+        if: steps.find-in-release-body.outputs.primary != 'FAKE-9998'
         run: exit 1
 
       # Should find work item in release body and commits
@@ -192,35 +197,69 @@ jobs:
         id: find-in-release-commits
         uses: ./
         with:
+          override-constraints: true
           include-commits: true
           reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # TODO: Found 0 commits in reference [dfc0e46afb04b86d67be3625c804583816dfa587]
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-release-commits.outputs) }}"
 
       - name: Should find work item in release body and commits - Assert
         if: >-
           ${{ 
-            steps.find-in-release-commits.outputs.primary != 'FAKE-9999'
-            && contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-1234')
+            steps.find-in-release-commits.outputs.primary != 'FAKE-9998'
+            && contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-9999') == 'false'
+            && contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-9998') == 'false'
+            && contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-2222') == 'false'
           }}
         run: exit 1
+        # TODO: not breaking on above ^
 
-      # Should find work item in branch, not release
+  integrations-reference:
+    strategy:
+      fail-fast: false
+      matrix:
+        operating-system: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.operating-system }}
+
+    steps:
+      - name: Checkout Action
+        uses: actions/checkout@v3
+
+      # Should find work item in branch
+      # -----------
+
+      - name: Should find work item in branch - Act
+        id: find-in-branch
+        uses: ./
+        with:
+          override-constraints: true
+          reference: ${{ github.ref_name }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-branch.outputs) }}"
+
+      - name: Should find work item in branch commits - Assert
+        if: steps.find-in-branch.outputs.primary == ''
+        run: exit 1
+
+      # Should find work item in branch commits
       # -----------
 
       - name: Should find work item in branch commits - Act
         id: find-in-branch-commits
         uses: ./
         with:
-          include-commits: false # Should ignore
-          reference: ${{ github.ref_name }}
+          override-constraints: true
+          reference: ${{ github.event.pull_request.head.ref }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-branch-commits.outputs) }}"
 
       - name: Should find work item in branch commits - Assert
-        if: steps.find-in-branch-commits.outputs.primary != ''
+        if: steps.find-in-branch-commits.outputs.primary == ''
         run: exit 1
 
       # Should find work item in fully-formed ref
@@ -230,6 +269,7 @@ jobs:
         id: find-in-ref-commits
         uses: ./
         with:
+          override-constraints: true
           reference: ${{ github.ref }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -246,6 +286,8 @@ jobs:
         id: find-in-sha-commits
         uses: ./
         with:
+          override-constraints: true
+          include-commits: false # Should ignore
           reference: ${{ github.sha }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 

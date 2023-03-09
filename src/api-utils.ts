@@ -2,7 +2,9 @@ import * as core from '@actions/core';
 import { context } from '@actions/github';
 import { RequestError } from '@octokit/types';
 import { GitHub } from '@actions/github/lib/utils';
-import { IContext } from './contexts';
+import { PullRequest } from '@octokit/webhooks-definitions/schema';
+import { IContext } from './globals';
+import { reduceCommits } from './utils';
 
 // Only get commits that are less a certain timeframe
 const COMMITS_FROM_MONTHS_BACK = 8;
@@ -11,40 +13,54 @@ const TOTAL_COMMIT_RESULTS = 100;
 export type Octokit = InstanceType<typeof GitHub>;
 
 export async function getTag(octokit: Octokit, tag: string) {
-  if (!tag) throw new TypeError('Tag is empty');
-  try {
-    // https://octokit.github.io/rest.js/v18#git-get-ref
-    // https://docs.github.com/en/rest/reference/git#get-a-reference
-    const { data: foundTag } = await octokit.rest.git.getRef({
-      ...context.repo,
-      ref: `tags/${tag}`
-    });
-
-    return foundTag;
-  } catch (e) {
-    if ((e as RequestError).status === 404) {
-      core.debug(`Tag not found [${tag}]`);
-      return null;
-    }
-    throw new Error(`Retrieving ref by tag [${tag}] failed with the following error: ${e}`);
-  }
+  return await getRef(octokit, `tags/${tag}`);
 }
 
 export async function getBranch(octokit: Octokit, branch: string) {
-  if (!branch) throw new TypeError('Branch is empty');
+  return await getRef(octokit, `heads/${branch}`);
+}
+
+// https://octokit.github.io/rest.js/v18#git-get-ref
+// https://docs.github.com/en/rest/reference/git#get-a-reference
+export async function getRef(octokit: Octokit, ref: string) {
+  if (!ref) throw new TypeError('Reference is empty');
   try {
-    const { data: foundBranch } = await octokit.rest.git.getRef({
+    const { data: foundRef } = await octokit.rest.git.getRef({
       ...context.repo,
-      ref: `heads/${branch}`
+      ref
     });
 
-    return foundBranch;
+    return foundRef;
   } catch (e) {
     if ((e as RequestError).status === 404) {
-      core.debug(`Branch not found [${branch}]`);
+      core.debug(`Reference not found [${ref}]`);
       return null;
     }
-    throw new Error(`Retrieving ref by branch [${branch}] failed with the following error: ${e}`);
+    throw new Error(`Retrieving reference [${ref}] failed with the following error: ${e}`);
+  }
+}
+
+// https://docs.github.com/en/rest/pulls/pulls#get-a-pull-request
+export async function getPullRequest(
+  octokit: Octokit,
+  pullNumber: number
+): Promise<PullRequest | null> {
+  if (!pullNumber) throw new TypeError('Missing pull number');
+  try {
+    const { data: foundPR } = await octokit.rest.pulls.get({
+      ...context.repo,
+      pull_number: pullNumber
+    });
+
+    return foundPR as PullRequest;
+  } catch (e) {
+    if ((e as RequestError).status === 404) {
+      core.debug(`PR not found [${pullNumber}]`);
+      return null;
+    }
+    throw new Error(
+      `Retrieving PR by number [${pullNumber}] failed with the following error: ${e}`
+    );
   }
 }
 
@@ -67,7 +83,7 @@ export async function getRelease(octokit: Octokit, tag: string) {
   }
 }
 
-// https://docs.github.com/en/rest/commits/commits
+// https://docs.github.com/en/rest/commits/commits#list-commits
 export async function getCommitContexts(octokit: Octokit, reference: string): Promise<IContext[]> {
   if (!reference) throw new TypeError('Missing reference');
   const since = new Date();
@@ -83,18 +99,54 @@ export async function getCommitContexts(octokit: Octokit, reference: string): Pr
       per_page: TOTAL_COMMIT_RESULTS
     });
 
-    console.info(`Found ${commits?.length ?? 0} commits in reference [${reference}]`);
+    console.info(
+      `Found ${commits?.length ?? 0} commits in reference [${reference}]\n${commits
+        .map(x => x.sha)
+        .join(', ')}`
+    );
     if (!commits) return [];
 
-    core.debug(`Commit details: ${JSON.stringify(commits)}`);
-
-    return commits.map<IContext>(({ commit }) => commit.message).reverse(); // Place newer commits as higher priority
-    // TODO: order by commit date
+    return reduceCommits(commits.map<IContext>(({ commit }) => commit.message));
   } catch (e) {
     if ((e as RequestError).status === 404) {
       core.debug(`No commits found with reference [${reference}]`);
       return [];
     }
     throw new Error(`Retrieving commits [${reference}] failed with the following error: ${e}`);
+  }
+}
+
+// https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request
+export async function getPRCommitContexts(
+  octokit: Octokit,
+  pullNumber: number
+): Promise<IContext[]> {
+  if (!pullNumber) throw new TypeError('Missing pull number');
+
+  try {
+    // If need to pull more than 100, use pagination
+    // https://github.com/octokit/octokit.js#pagination
+    const { data: commits } = await octokit.rest.pulls.listCommits({
+      ...context.repo,
+      pull_number: pullNumber,
+      per_page: TOTAL_COMMIT_RESULTS
+    });
+
+    console.info(
+      `Found ${commits?.length ?? 0} commits in PR #${pullNumber}\n${commits
+        .map(x => x.sha)
+        .join(', ')}`
+    );
+    if (!commits) return [];
+
+    return reduceCommits(commits.map<IContext>(({ commit }) => commit.message));
+  } catch (e) {
+    if ((e as RequestError).status === 404) {
+      core.debug(`No commits found within PR [${pullNumber}]`);
+      return [];
+    }
+    throw new Error(
+      `Retrieving commits from PR [${pullNumber}] failed with the following error: ${e}`
+    );
   }
 }
