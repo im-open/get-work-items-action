@@ -106,7 +106,8 @@ async function run() {
   core.setOutput('primary', primaryWorkItem);
   core.info(`Set output var: primary = ${primaryWorkItem}`);
 
-  const result = isResultDelimitedList ? workItems.join(listDelimiter) : JSON.stringify(workItems);
+  // const result = isResultDelimitedList ? workItems.join(listDelimiter) : JSON.stringify(workItems);
+  const result = isResultDelimitedList ? workItems.join(listDelimiter) : workItems;
 
   core.setOutput('result', result);
   core.info(`Set output var: result = ${result}`);

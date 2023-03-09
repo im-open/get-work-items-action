@@ -3,7 +3,7 @@ import { context } from '@actions/github';
 import { RequestError } from '@octokit/types';
 import { GitHub } from '@actions/github/lib/utils';
 import { PullRequest } from '@octokit/webhooks-definitions/schema';
-import { IContext } from './globals';
+import { DEFAULT_BASE_REFERENCE, IContext, repoFullName } from './globals';
 import { reduceCommits } from './utils';
 
 // Only get commits that are less a certain timeframe
@@ -84,23 +84,54 @@ export async function getRelease(octokit: Octokit, tag: string) {
 }
 
 // https://docs.github.com/en/rest/commits/commits#list-commits
-export async function getCommitContexts(octokit: Octokit, reference: string): Promise<IContext[]> {
-  if (!reference) throw new TypeError('Missing reference');
+export async function getCommitContexts(
+  octokit: Octokit,
+  referenceValue: string,
+  baseReferenceValue?: string
+): Promise<IContext[]> {
+  if (!referenceValue) throw new TypeError('Missing reference');
+
   const since = new Date();
   since.setMonth(-1 * COMMITS_FROM_MONTHS_BACK);
 
+  let baseReference = baseReferenceValue;
+  if (!baseReference) {
+    try {
+      baseReference = (await octokit.rest.repos.getLatestRelease(context.repo))?.data.tag_name;
+    } catch (e) {
+      if ((e as RequestError).status !== 404) {
+        throw new Error(
+          `Retrieving latest release from [${repoFullName}] failed with the following error: ${e}`
+        );
+      }
+      console.warn(
+        `No latest release found from [${repoFullName}]. Defaulting to '${DEFAULT_BASE_REFERENCE}' branch. If provide a different base reference if desired.`
+      );
+      baseReference = DEFAULT_BASE_REFERENCE;
+    }
+  }
+
+  const basehead = `${baseReference}...${referenceValue}`;
   try {
     // If need to pull more than 100, use pagination
     // https://github.com/octokit/octokit.js#pagination
-    const { data: commits } = await octokit.rest.repos.listCommits({
-      ...context.repo,
-      sha: reference,
-      since: since.toISOString(),
-      per_page: TOTAL_COMMIT_RESULTS
-    });
+    // const { data: commits } = await octokit.rest.repos.listCommits({
+    //   ...context.repo,
+    //   sha: referenceValue,
+    //   since: since.toISOString(),
+    //   per_page: TOTAL_COMMIT_RESULTS
+    // });
+
+    const { commits } = (
+      await octokit.rest.repos.compareCommitsWithBasehead({
+        ...context.repo,
+        basehead,
+        per_page: 30
+      })
+    ).data;
 
     console.info(
-      `Found ${commits?.length ?? 0} commits in reference [${reference}]\n${commits
+      `Found ${commits?.length ?? 0} commits in basehead [${basehead}]\n${commits
         .map(x => x.sha)
         .join(', ')}`
     );
@@ -109,10 +140,10 @@ export async function getCommitContexts(octokit: Octokit, reference: string): Pr
     return reduceCommits(commits.map<IContext>(({ commit }) => commit.message));
   } catch (e) {
     if ((e as RequestError).status === 404) {
-      core.debug(`No commits found with reference [${reference}]`);
+      console.warn(`No commits found with basehead [${basehead}]`);
       return [];
     }
-    throw new Error(`Retrieving commits [${reference}] failed with the following error: ${e}`);
+    throw new Error(`Retrieving commits [${basehead}] failed with the following error: ${e}`);
   }
 }
 

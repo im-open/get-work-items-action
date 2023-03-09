@@ -228,20 +228,23 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      # Should find work item in branch
+      # Should find work item in branch commits or PR context
       # -----------
 
-      - name: Should find work item in branch - Act
+      - name: Should find work item in branch commits or PR context - Act
         id: find-in-branch
         uses: ./
         with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           override-constraints: true
           reference: ${{ github.ref_name }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+          # Sometimes you need to specify the base reference if no release or default branch is not 'main'
+          base-reference: ${{ github.head.base }}
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-branch.outputs) }}"
 
-      - name: Should find work item in branch commits - Assert
+      - name: Should find work item in branch commits or PR context - Assert
         if: steps.find-in-branch.outputs.primary == ''
         run: exit 1
 
@@ -262,10 +265,12 @@ jobs:
         if: steps.find-in-branch-commits.outputs.primary == ''
         run: exit 1
 
-      # Should find work item in fully-formed ref
+      # Found 36 commits in reference [add-typscript-check] ^ should be 4
+
+      # Should find work items in fully-formed ref in release-PR title and body, or branch-tag commits
       # -----------
 
-      - name: Should find work items in fully-formed ref commits - Act
+      - name: Should find work items in fully-formed ref in release-PR title and body, or branch-tag commits - Act
         id: find-in-ref-commits
         uses: ./
         with:
@@ -275,8 +280,8 @@ jobs:
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-ref-commits.outputs) }}"
 
-      - name: Should find work items in fully-formed ref commits - Assert
-        if: steps.find-in-ref-commits.outputs.primary != ''
+      - name: Should find work items in fully-formed ref in release-PR title and body, or branch-tag commits - Assert
+        if: steps.find-in-ref-commits.outputs.primary == ''
         run: exit 1
 
       # Should find work item in branch, not release

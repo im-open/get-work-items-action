@@ -51,30 +51,36 @@ async function findContextsFromUnknownReference(
   const { includeCommits } = options;
   const contexts: IContext[] = [];
 
-  console.info(`Attempting to lookup unknown reference [${referenceValue}] by release name`);
+  console.info(`Attempting to lookup unknown reference [${referenceValue}] by release name...`);
   const release = await getRelease(octokit, referenceValue);
   if (release) {
+    console.info(`Reference identified as release!`);
     contexts.push(release.name as IContext);
     contexts.push(release.body as IContext);
   }
 
   if (!includeCommits && release) return contexts;
   if (!release) {
-    console.info(`Release [${referenceValue}] not found, attempting lookup as tag`);
+    console.info(`Release [${referenceValue}] not found, attempting lookup as tag...`);
   }
 
   const tag = await getTag(octokit, release?.tag_name ?? referenceValue);
   let sha = tag?.object.sha;
+  if (tag && !release) console.info(`Reference identified as tag!`);
 
-  if (!sha) {
-    console.debug(`Tag [${referenceValue}] not found, attempting lookup as branch`);
+  if (!tag) {
+    console.debug(`Tag [${referenceValue}] not found, attempting lookup as branch...`);
     const branch = await getBranch(octokit, referenceValue);
     sha = branch ? referenceValue : undefined;
   }
 
+  if (!tag && sha) {
+    console.info(`Reference identified as branch!`);
+  }
+
   const pullNumber = parsePullNumberFromReferenceValue(referenceValue);
   if (!sha && pullNumber) {
-    console.debug(`Branch [${referenceValue}] not found, attempting lookup as PR branch`);
+    console.debug(`Branch [${referenceValue}] not found, identified as PR branch!`);
     const pullRequest = await getPullRequest(octokit, pullNumber);
     return await getContextsFromPullRequest(
       pullRequest as NonNullable<PullRequest>,
@@ -84,13 +90,13 @@ async function findContextsFromUnknownReference(
   }
 
   if (!sha) {
-    console.debug(`PR branch [${referenceValue}] not found, attempting lookup as sha`);
+    console.debug(`PR branch [${referenceValue}] not found, attempting lookup as sha...`);
     // TODO: how do you get commits from just a single sha?  You would have to first see if it was a merged sha
   }
 
   const commits = await getCommitContexts(octokit, sha ?? referenceValue);
 
-  // Keep body at the beginning of the array
+  // Keep release body (if exists) at the beginning of the array
   return [...contexts, ...commits];
 }
 
@@ -103,6 +109,7 @@ export async function getContextsFromReference(
 
   const pullNumber = parsePullNumberFromReferenceValue(referenceValue);
   if (referenceType === ReferenceType.pr && pullNumber) {
+    core.debug(`Reference identified as a PR`);
     const pullRequest = await getPullRequest(octokit, pullNumber);
     return await getContextsFromPullRequest(
       pullRequest as NonNullable<PullRequest>,
