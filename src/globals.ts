@@ -12,11 +12,15 @@ export enum ReferenceType {
   unknown = 'unknown',
   branch = 'branch',
   tag = 'tag',
-  pr = 'pr'
+  pr = 'pr',
+  sha = 'sha'
 }
 
 export interface Reference {
-  value: string;
-  fullyFormed?: string;
   type: ReferenceType;
+  value: string;
+  sha?: string;
+  branch?: string; // TODO: remove if we can use sha?
+  ref?: string;
+  pullNumber?: number;
 }

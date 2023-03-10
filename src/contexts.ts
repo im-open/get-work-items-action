@@ -1,27 +1,31 @@
 import * as core from '@actions/core';
-import { PullRequest } from '@octokit/webhooks-definitions/schema';
-import { IContext, Reference, ReferenceType } from './globals';
+import {PullRequest} from '@octokit/webhooks-definitions/schema';
+import {IContext, Reference, ReferenceType} from './globals';
 import {
-  Octokit,
-  getBranch,
+  getCommitContexts,
+  getLatestMergedPR,
+  getLatestRelease,
+  getPRCommitContexts,
   getPullRequest,
   getRelease,
-  getTag,
-  getPRCommitContexts,
-  getCommitContexts
+  Octokit
 } from './api-utils';
-import { context } from '@actions/github';
-import { parsePullNumberFromReferenceValue } from './utils';
+import {context} from '@actions/github';
+import {identifyReference} from "./identify";
 
 interface ContextOptions {
   includeCommits?: boolean;
+  baseReferenceValue?: string;
+  defaultBranch?: string;
+  fallBackToLatest?: boolean;
 }
 
 // https://docs.github.com/en/webhooks-and-events/webhooks/webhook-events-and-payloads#pull_request
+// https://docs.github.com/en/graphql/reference/objects#pullrequest
 export async function getContextsFromPullRequest(
   pullRequest: PullRequest,
   octokit?: Octokit,
-  { includeCommits = false }: ContextOptions = {}
+  includeCommits = false
 ): Promise<IContext[]> {
   if (!pullRequest) {
     throw new TypeError('Context is not that of a PR');
@@ -41,96 +45,98 @@ export async function getContextsFromPullRequest(
   return [...contexts, ...commits];
 }
 
-async function findContextsFromUnknownReference(
-  referenceValue: string,
+export async function getContextsFromReference(
+  referenceValue2: string,
   octokit: Octokit,
-  options: ContextOptions
+  options: ContextOptions = {}
 ): Promise<IContext[]> {
-  if (!octokit) return [];
+  const { baseReferenceValue, includeCommits, fallBackToLatest, defaultBranch } = options;
 
-  const { includeCommits } = options;
-  const contexts: IContext[] = [];
+  const parsedReference = await identifyReference(octokit, referenceValue2, true);
+  core.debug(`Parsed reference ${JSON.stringify(parsedReference, undefined, 2)}`);
 
-  console.info(`Attempting to lookup unknown reference [${referenceValue}] by release name...`);
-  const release = await getRelease(octokit, referenceValue);
-  if (release) {
-    console.info(`Reference identified as release!`);
-    contexts.push(release.name as IContext);
-    contexts.push(release.body as IContext);
+  if (parsedReference.type === ReferenceType.unknown) {
+    throw new Error('Unable to identify reference!');
   }
+  console.info(`Identified reference [${referenceValue2}] as type ${parsedReference.type}...`);
 
-  if (!includeCommits && release) return contexts;
-  if (!release) {
-    console.info(`Release [${referenceValue}] not found, attempting lookup as tag...`);
-  }
-
-  const tag = await getTag(octokit, release?.tag_name ?? referenceValue);
-  let sha = tag?.object.sha;
-  if (tag && !release) console.info(`Reference identified as tag!`);
-
-  if (!tag) {
-    console.debug(`Tag [${referenceValue}] not found, attempting lookup as branch...`);
-    const branch = await getBranch(octokit, referenceValue);
-    sha = branch ? referenceValue : undefined;
-  }
-
-  if (!tag && sha) {
-    console.info(`Reference identified as branch!`);
-  }
-
-  const pullNumber = parsePullNumberFromReferenceValue(referenceValue);
-  if (!sha && pullNumber) {
-    console.debug(`Branch [${referenceValue}] not found, identified as PR branch!`);
-    const pullRequest = await getPullRequest(octokit, pullNumber);
+  if (parsedReference.type === ReferenceType.pr && parsedReference.pullNumber) {
+    const pullRequest = await getPullRequest(octokit, parsedReference.pullNumber);
     return await getContextsFromPullRequest(
       pullRequest as NonNullable<PullRequest>,
       octokit,
-      options
+      includeCommits
     );
   }
 
-  if (!sha) {
-    console.debug(`PR branch [${referenceValue}] not found, attempting lookup as sha...`);
-    // TODO: how do you get commits from just a single sha?  You would have to first see if it was a merged sha
+  const contexts: IContext[] = [];
+
+  const release = parsedReference.type === ReferenceType.tag
+    ? await getRelease(octokit, parsedReference.value)
+    : undefined;
+
+  if (release) {
+      console.info("Tag is also release! Including release's title and body.");
+      contexts.push(release.name as IContext);
+      contexts.push(release.body as IContext);
+    if (!includeCommits) return contexts;
   }
 
-  const commits = await getCommitContexts(octokit, sha ?? referenceValue);
+  const baseReference = await identifyBaseReference(octokit, baseReferenceValue, defaultBranch, fallBackToLatest);
+  const baseLog = baseReference.branch || baseReference.sha || baseReference.value;
+  if (!baseLog) {
+    throw new Error(`Base log is empty, unable to find commits`);
+  }
 
+  let headLog = parsedReference.branch || parsedReference.sha || parsedReference.value;
+  if (!headLog) {
+    throw new Error(`Head log is empty, unable to find commits`);
+  }
+
+  const commits = await getCommitContexts(octokit, headLog, baseLog);
   // Keep release body (if exists) at the beginning of the array
   return [...contexts, ...commits];
 }
 
-export async function getContextsFromReference(
-  reference: Reference,
+async function identifyBaseReference(
   octokit: Octokit,
-  options: ContextOptions = { includeCommits: false }
-): Promise<IContext[]> {
-  const { value: referenceValue, type: referenceType } = reference;
+  reference: string,
+  defaultBranch?: string,
+  fallBackToLatest?: boolean
+): Promise<Reference> {
+  // TODO: do we really need now iTagLookupSha?  Since we know now that we can use a tag, a branch or a sha in the commit compareisons
+  let baseReference = await identifyReference(octokit, reference, false);
+  core.debug(`Parsed base reference ${JSON.stringify(baseReference, undefined, 2)}`);
 
-  const pullNumber = parsePullNumberFromReferenceValue(referenceValue);
-  if (referenceType === ReferenceType.pr && pullNumber) {
-    core.debug(`Reference identified as a PR`);
-    const pullRequest = await getPullRequest(octokit, pullNumber);
-    return await getContextsFromPullRequest(
-      pullRequest as NonNullable<PullRequest>,
-      octokit,
-      options
-    );
+  if (baseReference.type === ReferenceType.unknown) {
+    throw new Error('Unable to identify base reference!');
+  }
+  if (baseReference.type === ReferenceType.pr) {
+    throw new Error(`Cannot have a PR [${baseReference.ref}] as the base reference`);
   }
 
-  if (referenceType === ReferenceType.branch) {
-    console.info(`Search for work items by branch [${referenceValue}]`);
-    const branch = await getTag(octokit, referenceValue);
-    if (!branch) throw new TypeError(`Branch [${referenceValue}] is not found`);
-    return await getCommitContexts(octokit, branch.object.sha);
+  // TODO: can defaultBranch be expected to never be undefined?
+
+  // Cannot have main as base. Must use latest release or latest merge.
+  if (defaultBranch && fallBackToLatest && baseReference.value === defaultBranch || baseReference.branch == defaultBranch) {
+    const release = await getLatestRelease(octokit);
+    if (release) {
+      return {
+        value: release.tag_name,
+        type: ReferenceType.tag
+      };
+    }
+    const pullRequest = await getLatestMergedPR(octokit, defaultBranch);
+    if (pullRequest) {
+      return {
+        value: pullRequest.head.sha,
+        sha: pullRequest.head.sha,
+        type: ReferenceType.sha
+      }
+    }
   }
 
-  if (referenceType === ReferenceType.tag) {
-    console.info(`Search for work items by tag [${referenceValue}]`);
-    const tag = await getTag(octokit, referenceValue);
-    if (!tag) throw new TypeError(`Tag [${referenceValue}] is not found`);
-    return await getCommitContexts(octokit, tag.object.sha);
-  }
-
-  return await findContextsFromUnknownReference(referenceValue, octokit, options);
+  // TODO: if not fallback, but default branch name, throw error?
+  // TODO: revert put at top
+  return baseReference;
 }

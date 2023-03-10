@@ -1,6 +1,7 @@
 import * as core from '@actions/core';
 import { IContext, WorkItem } from './globals';
 
+// TODO: rename file to identify-workitems
 function identifyWorkItems(context: IContext, patterns: RegExp[]): WorkItem[] {
   if (!patterns) throw new TypeError('Missing pattern');
 
