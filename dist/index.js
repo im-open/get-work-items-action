@@ -7694,7 +7694,7 @@ var PossibleError = class extends Error {
   }
 };
 
-// src/process.ts
+// src/identify.ts
 var core = __toESM(require_core());
 function identifyWorkItems(context4, patterns) {
   if (!patterns)
@@ -7711,7 +7711,7 @@ function identifyWorkItems(context4, patterns) {
   }
   return matches.flat().filter((workItem) => workItem);
 }
-function processWorkItems(contexts, patterns) {
+function getWorkItems(contexts, patterns) {
   const identifiedWorkItems = contexts.flatMap((context4) => identifyWorkItems(context4, patterns));
   if (identifiedWorkItems.length < 2)
     return identifiedWorkItems;
@@ -7722,7 +7722,7 @@ function processWorkItems(contexts, patterns) {
 var core4 = __toESM(require_core());
 var import_github3 = __toESM(require_github());
 
-// src/api-utils.ts
+// src/github-api.ts
 var core2 = __toESM(require_core());
 var import_github2 = __toESM(require_github());
 
@@ -7744,15 +7744,13 @@ var _GitReference = class {
     __privateAdd(this, _sha, void 0);
     if (!type)
       throw new TypeError("Type is missing");
-    if (!value)
-      throw new TypeError("Value is missing");
-    if (value.startsWith(REFS_HEADS) && type !== "branch" /* branch */) {
+    if ((value == null ? void 0 : value.startsWith(REFS_HEADS)) && type !== "branch" /* branch */) {
       throw new TypeError(`Type cannot be [${type}] when value contains ${REFS_HEADS}`);
     }
-    if (value.startsWith(REFS_TAGS) && type !== "tag" /* tag */) {
+    if ((value == null ? void 0 : value.startsWith(REFS_TAGS)) && type !== "tag" /* tag */) {
       throw new TypeError(`Type cannot be [${type}] when value contains ${REFS_TAGS}`);
     }
-    if (value.startsWith(REFS_PULL) && type !== "pr" /* pr */) {
+    if ((value == null ? void 0 : value.startsWith(REFS_PULL)) && type !== "pr" /* pr */) {
       throw new TypeError(`Type cannot be [${REFS_PULL}] when value contains ${REFS_PULL}`);
     }
     const sanitized = (value == null ? void 0 : value.trim()) || "";
@@ -7769,9 +7767,11 @@ var _GitReference = class {
   get sha() {
     return __privateGet(this, _sha);
   }
-  setSha(sha) {
+  validate(sha) {
+    if (this.isEmptyOrUnknown)
+      throw new Error("Cannot validate when type is unknown");
     if (__privateGet(this, _sha))
-      throw new Error(`Sha is already set`);
+      throw new Error("Sha is already set");
     __privateSet(this, _sha, toUndefinedIfEmptyString(sha));
     return this;
   }
@@ -7802,7 +7802,7 @@ var _GitReference = class {
   static parseValue(raw) {
     if (!raw)
       return "";
-    return raw.replace(/^refs\/(heads|tags|pull)\//gi, "").trim();
+    return raw.trim().replace(/^refs\/(heads|tags|pull)\//gi, "");
   }
   static parse(raw) {
     let type = "unknown" /* unknown */;
@@ -7858,7 +7858,7 @@ var GitReference = _GitReference;
 _sha = new WeakMap();
 var EmptyGitReference = class extends GitReference {
   constructor() {
-    super("unknown" /* unknown */, void 0);
+    super("unknown" /* unknown */, "");
   }
 };
 var UnknownGitReference = class extends GitReference {
@@ -7873,17 +7873,17 @@ var PullRequestReference = class extends GitReference {
   }
 };
 
-// src/api-utils.ts
+// src/github-api.ts
 function getTagReference(octokit, tag) {
   return __async(this, null, function* () {
     const result = yield getRef(octokit, `tags/${tag}`);
-    return result ? GitReference.Tag(result.ref).setSha(result.object.sha) : null;
+    return result ? GitReference.Tag(result.ref).validate(result.object.sha) : null;
   });
 }
 function getBranchReference(octokit, branch) {
   return __async(this, null, function* () {
     const result = yield getRef(octokit, `heads/${branch}`);
-    return result ? GitReference.Branch(result.ref).setSha(result.object.sha) : null;
+    return result ? GitReference.Branch(result.ref).validate(result.object.sha) : null;
   });
 }
 function getRef(octokit, ref) {
@@ -7921,7 +7921,9 @@ function getRelease(octokit, reference) {
         core2.debug(`Release not found with tag [${reference.value}]`);
         return null;
       }
-      throw new Error(`Retrieving release by tag [${reference.value}] failed with the following error: ${e}`);
+      throw new Error(
+        `Retrieving release by tag [${reference.value}] failed with the following error: ${e}`
+      );
     }
   });
 }
@@ -7981,7 +7983,9 @@ function getPullRequestFromSha(octokit, reference) {
         core2.debug(`Pull Requests not found using sha [${reference.sha}]`);
         return null;
       }
-      throw new Error(`Retrieving pull requests using sha [${reference.sha}] failed with the following error: ${e}`);
+      throw new Error(
+        `Retrieving pull requests using sha [${reference.sha}] failed with the following error: ${e}`
+      );
     }
   });
 }
@@ -8071,7 +8075,7 @@ function validateReference(octokit, raw) {
     const isPullRequest2 = reference.isBranch && pullNumber || reference instanceof PullRequestReference;
     const pullRequest = isPullRequest2 && pullNumber ? yield getPullRequest(octokit, pullNumber) : void 0;
     if (pullRequest && pullNumber) {
-      const prReference = GitReference.PullRequest(pullNumber, pullRequest.head.ref).setSha(
+      const prReference = GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(
         pullRequest.head.sha
       );
       console.info("Reference identified as PR branch!");
@@ -8100,15 +8104,11 @@ function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, de
     if (!fallbackToLatest2) {
       const releaseReference2 = yield getLatestReleaseReference(octokit);
       if (!releaseReference2)
-        throw new Error(
-          `No latest release on repo. Cannot fallback base reference [${reference}].`
-        );
+        throw new Error(`No latest release on repo. Cannot fallback base reference [${reference}].`);
       return releaseReference2;
     }
     if (!defaultBranch) {
-      throw new Error(
-        `Missing default branch. Must provide inorder to fallback to latest release.`
-      );
+      throw new Error(`Missing default branch. Must provide inorder to fallback to latest release.`);
     }
     const defaultBranchReference = yield validateReference(octokit, defaultBranch);
     core3.debug(
@@ -8124,9 +8124,7 @@ function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, de
     }
     const releaseReference = yield getLatestReleaseReference(octokit);
     if (!releaseReference)
-      throw new Error(
-        `No latest release on repo. Cannot fallback base reference [${reference}].`
-      );
+      throw new Error(`No latest release on repo. Cannot fallback base reference [${reference}].`);
     return releaseReference;
   });
 }
@@ -8309,7 +8307,7 @@ function run() {
     core5.debug(`Context details: 
 ${contexts.join("\n--------------\n")}
 ------- end --------`);
-    const workItems = processWorkItems(contexts, patterns);
+    const workItems = getWorkItems(contexts, patterns);
     if (!workItems.length) {
       const message = `No work items found in context using patterns [${patterns.join(", ")}]`;
       failOnMissing ? core5.setFailed(message) : console.info(message);

@@ -19,7 +19,7 @@ export interface IRelease {
 
 export async function getTagReference(octokit: Octokit, tag: string): Promise<GitReference | null> {
   const result = await getRef(octokit, `tags/${tag}`);
-  return result ? GitReference.Tag(result.ref).setSha(result.object.sha) : null;
+  return result ? GitReference.Tag(result.ref).validate(result.object.sha) : null;
 }
 
 export async function getBranchReference(
@@ -27,7 +27,7 @@ export async function getBranchReference(
   branch: string
 ): Promise<GitReference | null> {
   const result = await getRef(octokit, `heads/${branch}`);
-  return result ? GitReference.Branch(result.ref).setSha(result.object.sha) : null;
+  return result ? GitReference.Branch(result.ref).validate(result.object.sha) : null;
 }
 
 // https://octokit.github.io/rest.js/#git-get-ref
@@ -230,14 +230,16 @@ export async function getCommits(
 
   const basehead = `${baseLog}...${headLog}`;
   try {
-    const { commits } = // TODO: pagination
-    (
-      await octokit.rest.repos.compareCommitsWithBasehead({
-        ...context.repo,
-        basehead,
-        per_page: 30
-      })
-    ).data;
+    const {
+      commits
+    } = // TODO: pagination
+      (
+        await octokit.rest.repos.compareCommitsWithBasehead({
+          ...context.repo,
+          basehead,
+          per_page: 30
+        })
+      ).data;
 
     return commits.map(({ commit, sha }) => ({ message: commit.message, sha }));
   } catch (e) {

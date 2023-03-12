@@ -5,7 +5,7 @@ import {
   isPullRequest,
   PossibleError
 } from './globals';
-import processWorkItems from './process';
+import getWorkItems from './identify';
 import { getAllContexts } from './contexts';
 
 // Global inputs
@@ -62,7 +62,7 @@ async function run() {
   }
 
   core.debug(`Context details: \n${contexts.join('\n--------------\n')}\n------- end --------`);
-  const workItems = processWorkItems(contexts, patterns);
+  const workItems = getWorkItems(contexts, patterns);
 
   if (!workItems.length) {
     const message = `No work items found in context using patterns [${patterns.join(', ')}]`;

@@ -1,7 +1,6 @@
 import * as core from '@actions/core';
 import { IContext, WorkItem } from './globals';
 
-// TODO: rename file to identify-workitems
 function identifyWorkItems(context: IContext, patterns: RegExp[]): WorkItem[] {
   if (!patterns) throw new TypeError('Missing pattern');
 
@@ -17,7 +16,7 @@ function identifyWorkItems(context: IContext, patterns: RegExp[]): WorkItem[] {
   return matches.flat().filter(workItem => workItem);
 }
 
-export default function processWorkItems(contexts: WorkItem[], patterns: RegExp[]): IContext[] {
+export default function getWorkItems(contexts: WorkItem[], patterns: RegExp[]): IContext[] {
   const identifiedWorkItems = contexts.flatMap(context => identifyWorkItems(context, patterns));
   if (identifiedWorkItems.length < 2) return identifiedWorkItems;
 

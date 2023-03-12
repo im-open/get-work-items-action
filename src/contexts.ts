@@ -10,7 +10,7 @@ import {
   getRelease,
   ICommit,
   Octokit
-} from './api-utils';
+} from './github-api';
 import { resolveLatestReleaseReference, validateReference } from './references';
 import GitReference, { PullRequestReference } from './Reference';
 

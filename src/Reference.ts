@@ -26,17 +26,16 @@ export default class GitReference {
   readonly ref?: string;
   #sha?: string;
 
-  protected constructor(type?: ReferenceType, value?: string) {
+  protected constructor(type: ReferenceType, value?: string) {
     if (!type) throw new TypeError('Type is missing');
-    if (!value) throw new TypeError('Value is missing');
 
-    if (value.startsWith(REFS_HEADS) && type !== ReferenceType.branch) {
+    if (value?.startsWith(REFS_HEADS) && type !== ReferenceType.branch) {
       throw new TypeError(`Type cannot be [${type}] when value contains ${REFS_HEADS}`);
     }
-    if (value.startsWith(REFS_TAGS) && type !== ReferenceType.tag) {
+    if (value?.startsWith(REFS_TAGS) && type !== ReferenceType.tag) {
       throw new TypeError(`Type cannot be [${type}] when value contains ${REFS_TAGS}`);
     }
-    if (value.startsWith(REFS_PULL) && type !== ReferenceType.pr) {
+    if (value?.startsWith(REFS_PULL) && type !== ReferenceType.pr) {
       throw new TypeError(`Type cannot be [${REFS_PULL}] when value contains ${REFS_PULL}`);
     }
 
@@ -58,8 +57,9 @@ export default class GitReference {
     return this.#sha;
   }
 
-  setSha(sha?: string) {
-    if (this.#sha) throw new Error(`Sha is already set`);
+  validate(sha?: string) {
+    if (this.isEmptyOrUnknown) throw new Error('Cannot validate when type is unknown');
+    if (this.#sha) throw new Error('Sha is already set');
     this.#sha = toUndefinedIfEmptyString(sha);
     return this;
   }
@@ -98,7 +98,7 @@ export default class GitReference {
 
   static parseValue(raw?: string) {
     if (!raw) return '';
-    return raw.replace(/^refs\/(heads|tags|pull)\//gi, '').trim();
+    return raw.trim().replace(/^refs\/(heads|tags|pull)\//gi, '');
   }
 
   static parse(raw?: string) {
@@ -157,7 +157,7 @@ export default class GitReference {
 
 export class EmptyGitReference extends GitReference {
   constructor() {
-    super(ReferenceType.unknown, undefined);
+    super(ReferenceType.unknown, '');
   }
 }
 

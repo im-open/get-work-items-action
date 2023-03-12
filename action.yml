@@ -36,46 +36,56 @@ inputs:
     required: false
     default: 'false'
 
-  reference:
-    description: Release, tag, branch or sha to search for work items. Defaults to the current workflow's context. 
+  include-release:
+    description: Include searching for work items in a tag's release if exists
     required: false
-    
+    default: 'true'
+
+  only-release:
+    description: Only search for work items in a release if the reference is a tag
+    required: false
+    default: 'true'
+
+  reference:
+    description: Release, tag, branch or sha to search for work items. Defaults to the current workflow's context.
+    required: false
+
   base-reference:
-    description: A release, tag or branch. If 'reference' input is a release, tag, branch or sha, the base branch is required to perform commit lookups
+    description: A release, tag or branch. If unable to identify a merged or open PR, the base branch is required to perform commit lookups
     required: false
     default: main
-  
-  fallback-to-workflow-context:
-    description: If reference is empty, fallback to workflow's context
-    required: false
-    default: 'false'
-    
-  fallback-base-reference:
-    description: If base reference is the default branch, fallback to latest-published release or merged PR
-    required: false
-    default: 'false' 
-    
-  fallback-reference-if-default:
-    description: If head reference is the default branch, fallback to latest-published release or merged PR
-    required: false
-    default: 'false'
-    
+
   default-branch:
     description: Default branch to fallback
     required: false
     default: main
 
-  bypass-missing-labels:
-    description: When 'fail-on-missing' enabled, ignore when one of these labels are present on the PR
+  fallback-to-workflow-context:
+    description: If reference is empty and not a PR, fallback to workflow's context
     required: false
-    default: |
-      supporting-production
-      non-production
+    default: 'true'
 
-  only-resolved:
-    description: Only return in 'result' output the resolved work items
+  fallback-base-reference:
+    description: If unable to identify a merged PR from reference or workflow context, fallback to latest-published release
     required: false
     default: 'false'
+
+  fallback-base-reference-if-default:
+    description: If base reference and default branch have the same head sha, fallback to latest-published when unable to identify a merged PR from the reference or workflow context
+    required: false
+    default: 'true'
+
+  #  bypass-missing-labels:
+  #    description: When 'fail-on-missing' enabled, ignore when one of these labels are present on the PR
+  #    required: false
+  #    default: |
+  #      supporting-production
+  #      non-production
+
+  #  only-resolved:
+  #    description: Only return in 'result' output the resolved work items
+  #    required: false
+  #    default: 'false'
 
   fail-on-missing:
     description: Fail if no work items are found
@@ -86,6 +96,9 @@ inputs:
     description: Fail on missing context
     required: false
     default: 'true'
+
+  fail-on-unknown-reference:
+    description: Fail if head or base reference is unknown
 
   override-constraints:
     description: Mainly used for running specific tests on a PR

@@ -6,7 +6,7 @@ import {
   getTagReference,
   hasCommit,
   Octokit
-} from './api-utils';
+} from './github-api';
 import GitReference, { parsePullNumberFromReferenceValue, PullRequestReference } from './Reference';
 
 export async function validateReference(
@@ -41,7 +41,7 @@ export async function validateReference(
     isPullRequest && pullNumber ? await getPullRequest(octokit, pullNumber) : undefined;
 
   if (pullRequest && pullNumber) {
-    const prReference = GitReference.PullRequest(pullNumber, pullRequest.head.ref).setSha(
+    const prReference = GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(
       pullRequest.head.sha
     );
 
