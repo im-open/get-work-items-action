@@ -3,17 +3,31 @@ import { context } from '@actions/github';
 import { RequestError } from '@octokit/types';
 import { GitHub } from '@actions/github/lib/utils';
 import { PullRequest } from '@octokit/webhooks-definitions/schema';
-import {DEFAULT_BASE_REFERENCE, IContext, repoFullName} from './globals';
-import { reduceCommits } from './utils';
+import { DEFAULT_BASE_REFERENCE, IContext, repoFullName } from './globals';
+import GitReference from './Reference';
 
 export type Octokit = InstanceType<typeof GitHub>;
-
-export async function getTag(octokit: Octokit, tag: string) {
-  return await getRef(octokit, `tags/${tag}`);
+export interface ICommit {
+  message: IContext;
+  sha: string;
 }
 
-export async function getBranch(octokit: Octokit, branch: string) {
-  return await getRef(octokit, `heads/${branch}`);
+export interface IRelease {
+  body: IContext;
+  name: IContext;
+}
+
+export async function getTagReference(octokit: Octokit, tag: string): Promise<GitReference | null> {
+  const result = await getRef(octokit, `tags/${tag}`);
+  return result ? GitReference.Tag(result.ref).setSha(result.object.sha) : null;
+}
+
+export async function getBranchReference(
+  octokit: Octokit,
+  branch: string
+): Promise<GitReference | null> {
+  const result = await getRef(octokit, `heads/${branch}`);
+  return result ? GitReference.Branch(result.ref).setSha(result.object.sha) : null;
 }
 
 // https://octokit.github.io/rest.js/#git-get-ref
@@ -37,35 +51,42 @@ export async function getRef(octokit: Octokit, ref: string) {
 }
 
 // https://docs.github.com/en/rest/reference/releases#get-a-release-by-tag-name
-export async function getRelease(octokit: Octokit, tag: string) {
-  if (!tag) throw new TypeError('Tag is empty');
+export async function getRelease(
+  octokit: Octokit,
+  reference: GitReference
+): Promise<IRelease | null> {
+  if (!reference?.value) throw new TypeError('Tag is empty');
   try {
     const { data: release } = await octokit.rest.repos.getReleaseByTag({
       ...context.repo,
-      tag
+      tag: reference.value
     });
 
-    return release;
+    return {
+      name: release.name,
+      body: release.body
+    } as IRelease;
   } catch (e) {
     if ((e as RequestError).status === 404) {
-      core.debug(`Release not found [${tag}]`);
+      core.debug(`Release not found with tag [${reference.value}]`);
       return null;
     }
-    throw new Error(`Retrieving release by tag [${tag}] failed with the following error: ${e}`);
+    throw new Error(
+      `Retrieving release by tag [${reference.value}] failed with the following error: ${e}`
+    );
   }
 }
 
 // https://docs.github.com/en/rest/releases/releases#get-the-latest-release
-export async function getLatestRelease(octokit: Octokit) {
+export async function getLatestReleaseReference(octokit: Octokit): Promise<GitReference | null> {
   try {
     const { data: release } = await octokit.rest.repos.getLatestRelease(context.repo);
-    return release;
+    return GitReference.Tag(release.tag_name);
   } catch (e) {
     if ((e as RequestError).status === 404) {
       core.debug(
         `No latest release found from [${repoFullName}]. Defaulting to '${DEFAULT_BASE_REFERENCE}' branch. Provide a different base reference if desired.`
       );
-
     }
     throw new Error(
       `Retrieving latest release from [${repoFullName}] failed with the following error: ${e}`
@@ -98,132 +119,82 @@ export async function getPullRequest(
 }
 
 // https://docs.github.com/en/rest/commits/commits#list-pull-requests-associated-with-a-commit
-export async function getPullRequestBySha(octokit: Octokit, sha: string) {
-  if (!sha) throw new TypeError('sha is empty');
+export async function getPullRequestFromSha(
+  octokit: Octokit,
+  reference: GitReference
+): Promise<PullRequest | null> {
+  if (!reference?.sha) throw new TypeError('sha is empty');
   try {
-    const { data: pullRequests } = await octokit.rest.repos.listPullRequestsAssociatedWithCommit({
+    const { data } = await octokit.rest.repos.listPullRequestsAssociatedWithCommit({
       ...context.repo,
-      commit_sha: sha,
+      commit_sha: reference.sha
     });
 
-    return pullRequests;
+    core.debug(`Pull requests found by sha: ${JSON.stringify(data, undefined, 2)}`);
+
+    if (data?.length === 1) {
+      return data[0] as PullRequest;
+    }
+
+    const pullRequestsOpen = data?.filter(x => x.state.toLowerCase() === 'open');
+    return pullRequestsOpen?.length === 1 ? (pullRequestsOpen[0] as PullRequest) : null;
   } catch (e) {
     if ((e as RequestError).status === 404) {
-      core.debug(`Pull Requests not found from sha [${sha}]`);
+      core.debug(`Pull Requests not found using sha [${reference.sha}]`);
       return null;
     }
-    throw new Error(`Retrieving pull requests by sha [${sha}] failed with the following error: ${e}`);
-  }
-}
-
-// https://docs.github.com/en/rest/pulls/pulls#list-pull-requests
-export async function getLatestMergedPR(
-  octokit: Octokit,
-  baseBranch: string
-): Promise<PullRequest | null> {
-  if (!baseBranch) throw new TypeError('Missing base branch');
-  try {
-    const iterator = octokit.paginate.iterator(octokit.rest.pulls.list, {
-      ...context.repo,
-      state: 'closed',
-      base: baseBranch,
-      per_page: 5
-    });
-
-    for await (const { data } of iterator) {
-      for (const pullRequest of data) {
-        if (pullRequest.merged_at) return pullRequest as PullRequest;
-      }
-    }
-
-    return null;
-  } catch (e) {
     throw new Error(
-      `Retrieving merged pull requests for branch [${baseBranch}] failed with the following error: ${e}`
+      `Retrieving pull requests using sha [${reference.sha}] failed with the following error: ${e}`
     );
   }
 }
 
-// https://docs.github.com/en/rest/commits/commits#list-branches-for-head-commit
-export async function getBranchesFromSha(octokit: Octokit, sha: string) {
-  if (!sha) throw new TypeError('sha is empty');
-  try {
-    const { data: pullRequests } = await octokit.rest.repos.listBranchesForHeadCommit({
-      ...context.repo,
-      commit_sha: sha,
-    });
-
-    return pullRequests;
-  } catch (e) {
-    if ((e as RequestError).status === 404) {
-      core.debug(`Pull Requests not found from sha [${sha}]`);
-      return null;
-    }
-    throw new Error(`Retrieving pull requests by sha [${sha}] failed with the following error: ${e}`);
-  }
-}
+// https://docs.github.com/en/rest/pulls/pulls#list-pull-requests
+// export async function getLatestMergedPR(
+//   octokit: Octokit,
+//   baseBranch: string
+// ): Promise<PullRequest | null> {
+//   if (!baseBranch.trim()) throw new TypeError('Missing base branch');
+//   try {
+//     const iterator = octokit.paginate.iterator(octokit.rest.pulls.list, {
+//       ...context.repo,
+//       state: 'closed',
+//       base: baseBranch,
+//       per_page: 5
+//     });
+//
+//     for await (const { data } of iterator) {
+//       for (const pullRequest of data) {
+//         if (pullRequest.merged_at) return pullRequest as PullRequest;
+//       }
+//     }
+//
+//     return null;
+//   } catch (e) {
+//     throw new Error(
+//       `Retrieving merged pull requests for branch [${baseBranch}] failed with the following error: ${e}`
+//     );
+//   }
+// }
 
 // https://docs.github.com/en/rest/commits/commits#list-commits
-export async function hasCommit(
-  octokit: Octokit,
-  sha: string
-): Promise<boolean> {
-  if (!sha) throw new TypeError('Missing sha');
+export async function hasCommit(octokit: Octokit, reference: GitReference): Promise<boolean> {
+  if (!reference?.sha) throw new TypeError('Missing sha');
   try {
     const { data: found } = await octokit.rest.repos.listCommits({
       ...context.repo,
-      sha: sha,
+      sha: reference.sha,
       per_page: 1
     });
     return !!found;
   } catch (e) {
     if ((e as RequestError).status === 404) return false;
-    throw new Error(`Retrieving sha [${sha}] failed with the following error: ${e}`);
-  }
-}
-
-// https://docs.github.com/en/rest/commits/commits#compare-two-commits
-export async function getCommitContexts(
-  octokit: Octokit,
-  headLog: string,
-  baseLog: string
-): Promise<IContext[]> {
-  if (!headLog) throw new TypeError('Missing head log');
-  if (!baseLog) throw new TypeError('Missing base log');
-
-  const basehead = `${baseLog}...${headLog}`;
-  try {
-    const { commits } = (
-      // TODO: pagination
-      await octokit.rest.repos.compareCommitsWithBasehead({
-        ...context.repo,
-        basehead,
-        per_page: 30
-      })
-    ).data;
-
-    console.info(
-      `Found ${commits?.length ?? 0} commits in basehead [${basehead}]\n${commits
-        .map(x => x.sha)
-        .join(', ')}`
-    );
-    if (!commits) return [];
-
-    return reduceCommits(commits.map<IContext>(({ commit }) => commit.message));
-  } catch (e) {
-    if ((e as RequestError).status === 404) {
-      console.warn(`No commits found with basehead [${basehead}]`);
-      return [];
-    }
-    throw new Error(`Retrieving commits [${basehead}] failed with the following error: ${e}`);
+    throw new Error(`Retrieving sha [${reference.sha}] failed with the following error: ${e}`);
   }
 }
 
 // https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request
-export async function getPRCommitContexts(
-  octokit: Octokit,
-  pullNumber: number
-): Promise<IContext[]> {
+export async function getPRCommits(octokit: Octokit, pullNumber: number): Promise<ICommit[]> {
   if (!pullNumber) throw new TypeError('Missing pull number');
 
   try {
@@ -236,14 +207,7 @@ export async function getPRCommitContexts(
       per_page: 100
     });
 
-    console.info(
-      `Found ${commits?.length ?? 0} commits in PR #${pullNumber}\n${commits
-        .map(x => x.sha)
-        .join(', ')}`
-    );
-    if (!commits) return [];
-
-    return reduceCommits(commits.map<IContext>(({ commit }) => commit.message));
+    return commits.map(({ commit, sha }) => ({ message: commit.message, sha }));
   } catch (e) {
     if ((e as RequestError).status === 404) {
       core.debug(`No commits found within PR [${pullNumber}]`);
@@ -252,5 +216,35 @@ export async function getPRCommitContexts(
     throw new Error(
       `Retrieving commits from PR [${pullNumber}] failed with the following error: ${e}`
     );
+  }
+}
+
+// https://docs.github.com/en/rest/commits/commits#compare-two-commits
+export async function getCommits(
+  octokit: Octokit,
+  headLog: string,
+  baseLog: string
+): Promise<ICommit[]> {
+  if (!headLog) throw new TypeError('Missing head log');
+  if (!baseLog) throw new TypeError('Missing base log');
+
+  const basehead = `${baseLog}...${headLog}`;
+  try {
+    const { commits } = // TODO: pagination
+    (
+      await octokit.rest.repos.compareCommitsWithBasehead({
+        ...context.repo,
+        basehead,
+        per_page: 30
+      })
+    ).data;
+
+    return commits.map(({ commit, sha }) => ({ message: commit.message, sha }));
+  } catch (e) {
+    if ((e as RequestError).status === 404) {
+      console.warn(`No commits found with basehead [${basehead}]`);
+      return [];
+    }
+    throw new Error(`Retrieving commits [${basehead}] failed with the following error: ${e}`);
   }
 }
