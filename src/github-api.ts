@@ -3,7 +3,7 @@ import { context } from '@actions/github';
 import { RequestError } from '@octokit/types';
 import { GitHub } from '@actions/github/lib/utils';
 import { PullRequest } from '@octokit/webhooks-definitions/schema';
-import { DEFAULT_BASE_REFERENCE, IContext, repoFullName } from './globals';
+import { IContext, REFS_TAGS, repoFullName } from './globals';
 import GitReference from './Reference';
 
 export type Octokit = InstanceType<typeof GitHub>;
@@ -15,6 +15,8 @@ export interface ICommit {
 export interface IRelease {
   body: IContext;
   name: IContext;
+  isDraft: boolean;
+  isPreRelease: boolean;
 }
 
 export async function getTagReference(octokit: Octokit, tag: string): Promise<GitReference | null> {
@@ -55,16 +57,18 @@ export async function getRelease(
   octokit: Octokit,
   reference: GitReference
 ): Promise<IRelease | null> {
-  if (!reference?.value) throw new TypeError('Tag is empty');
+  if (!reference?.short) throw new TypeError('Tag is empty');
   try {
     const { data: release } = await octokit.rest.repos.getReleaseByTag({
       ...context.repo,
-      tag: reference.value
+      tag: reference.short
     });
 
     return {
       name: release.name,
-      body: release.body
+      body: release.body,
+      isDraft: release.draft,
+      isPreRelease: release.prerelease
     } as IRelease;
   } catch (e) {
     if ((e as RequestError).status === 404) {
@@ -81,12 +85,11 @@ export async function getRelease(
 export async function getLatestReleaseReference(octokit: Octokit): Promise<GitReference | null> {
   try {
     const { data: release } = await octokit.rest.repos.getLatestRelease(context.repo);
-    return GitReference.Tag(release.tag_name);
+    return GitReference.Tag(`${REFS_TAGS}${release.tag_name}`);
   } catch (e) {
     if ((e as RequestError).status === 404) {
-      core.debug(
-        `No latest release found from [${repoFullName}]. Defaulting to '${DEFAULT_BASE_REFERENCE}' branch. Provide a different base reference if desired.`
-      );
+      core.debug(`No latest release found from [${repoFullName}]`);
+      return null;
     }
     throw new Error(
       `Retrieving latest release from [${repoFullName}] failed with the following error: ${e}`
@@ -130,14 +133,21 @@ export async function getPullRequestFromSha(
       commit_sha: reference.sha
     });
 
-    core.debug(`Pull requests found by sha: ${JSON.stringify(data, undefined, 2)}`);
+    core.debug(
+      `Pull requests found by sha [${reference.sha}]: ${JSON.stringify(data, undefined, 2)}`
+    );
 
-    if (data?.length === 1) {
+    if (data.length === 1) {
       return data[0] as PullRequest;
     }
 
-    const pullRequestsOpen = data?.filter(x => x.state.toLowerCase() === 'open');
-    return pullRequestsOpen?.length === 1 ? (pullRequestsOpen[0] as PullRequest) : null;
+    const pullRequestsOpen = data.filter(x => x.state.toLowerCase() === 'open');
+    if (pullRequestsOpen?.length > 1) {
+      core.warning(`Multiple PRs found by sha [${reference.sha}]. Unable to identify commits`);
+      return null;
+    }
+
+    return pullRequestsOpen[0] as PullRequest;
   } catch (e) {
     if ((e as RequestError).status === 404) {
       core.debug(`Pull Requests not found using sha [${reference.sha}]`);
@@ -177,19 +187,21 @@ export async function getPullRequestFromSha(
 //   }
 // }
 
-// https://docs.github.com/en/rest/commits/commits#list-commits
-export async function hasCommit(octokit: Octokit, reference: GitReference): Promise<boolean> {
-  if (!reference?.sha) throw new TypeError('Missing sha');
+// https://octokit.github.io/rest.js/#git-get-commit
+export async function hasCommit(octokit: Octokit, sha: string): Promise<boolean> {
+  if (!sha) throw new TypeError('Missing sha');
   try {
-    const { data: found } = await octokit.rest.repos.listCommits({
+    const { data: found } = await octokit.rest.git.getCommit({
       ...context.repo,
-      sha: reference.sha,
-      per_page: 1
+      commit_sha: sha
     });
     return !!found;
   } catch (e) {
-    if ((e as RequestError).status === 404) return false;
-    throw new Error(`Retrieving sha [${reference.sha}] failed with the following error: ${e}`);
+    if ((e as RequestError).status === 404) {
+      core.debug(`Commit not found with sha [${sha}]`);
+      return false;
+    }
+    throw new Error(`Retrieving sha [${sha}] failed with the following error: ${e}`);
   }
 }
 

@@ -1,3 +1,5 @@
+import { REFS_HEADS, REFS_PREFIXES_EXPRESSION, REFS_PULL, REFS_TAGS } from './globals';
+
 export enum ReferenceType {
   unknown = 'unknown',
   branch = 'branch',
@@ -6,47 +8,53 @@ export enum ReferenceType {
   sha = 'sha'
 }
 
-const REFS_HEADS = `refs/heads/`;
-const REFS_TAGS = `refs/tags/`;
-const REFS_PULL = `refs/pull/`;
+const referenceTypeMapper = {
+  [ReferenceType.branch]: REFS_HEADS,
+  [ReferenceType.tag]: REFS_TAGS,
+  [ReferenceType.pr]: REFS_PULL
+} as Record<ReferenceType, string>;
+const referenceTypeMapperEntries = Object.entries(referenceTypeMapper) as [ReferenceType, string][];
 
 function toUndefinedIfEmptyString(value?: string) {
   return value?.trim() ? value?.trim() : undefined;
 }
 
-export function parsePullNumberFromReferenceValue(reference?: string) {
+export function parsePullNumberFromShortReference(reference?: string) {
   const pullNumber = reference?.match(/^(?<number>\d+)\/merge/i)?.groups?.number;
   return pullNumber ? parseInt(pullNumber) : undefined;
 }
 
 export default class GitReference {
   readonly raw: string;
-  readonly short: string;
   readonly type: ReferenceType;
+  readonly short?: string;
   readonly ref?: string;
   #sha?: string;
 
   protected constructor(type: ReferenceType, value?: string) {
     if (!type) throw new TypeError('Type is missing');
-
-    if (value?.startsWith(REFS_HEADS) && type !== ReferenceType.branch) {
-      throw new TypeError(`Type cannot be [${type}] when value contains ${REFS_HEADS}`);
-    }
-    if (value?.startsWith(REFS_TAGS) && type !== ReferenceType.tag) {
-      throw new TypeError(`Type cannot be [${type}] when value contains ${REFS_TAGS}`);
-    }
-    if (value?.startsWith(REFS_PULL) && type !== ReferenceType.pr) {
-      throw new TypeError(`Type cannot be [${REFS_PULL}] when value contains ${REFS_PULL}`);
-    }
-
     const sanitized = value?.trim() || '';
+    const short = GitReference.parseShort(sanitized);
+
+    const typeFromValue = GitReference.parseType(sanitized);
+    if (typeFromValue !== ReferenceType.unknown && type === ReferenceType.unknown) {
+      throw new TypeError(
+        `Cannot be type [${type}] when value contains ref [${value}] indicating type [${typeFromValue}]`
+      );
+    }
 
     this.type = sanitized ? type : ReferenceType.unknown;
-    this.short = GitReference.parseValue(value);
     this.raw = sanitized;
 
-    if (!this.short || this.short === sanitized) return;
-    this.ref = sanitized;
+    if (type === ReferenceType.sha) {
+      this.#sha = sanitized;
+    } else {
+      this.short = short;
+    }
+
+    const prefix = referenceTypeMapper[type];
+    if (!prefix || !short) return;
+    this.ref = `${prefix}${short}`;
   }
 
   get value() {
@@ -57,11 +65,30 @@ export default class GitReference {
     return this.#sha;
   }
 
+  isSame(reference: GitReference) {
+    if (this.isEmptyOrUnknown || reference.isEmptyOrUnknown) return false;
+    if (this.isValidated && reference.isValidated) return this.sha === reference.sha;
+    if (this.isFullyQualified && reference.isFullyQualified) return this.ref === reference.ref;
+    return this.type === reference.type && this.short === reference.short;
+  }
+
   validate(sha?: string) {
     if (this.isEmptyOrUnknown) throw new Error('Cannot validate when type is unknown');
     if (this.#sha) throw new Error('Sha is already set');
     this.#sha = toUndefinedIfEmptyString(sha);
     return this;
+  }
+
+  get isValidated() {
+    return this.isKnown && !!this.#sha;
+  }
+
+  get isFullyQualified() {
+    return !!this.ref;
+  }
+
+  get isValidatedOrFullyQualified() {
+    return this.isValidated || this.isFullyQualified;
   }
 
   get isTag() {
@@ -84,41 +111,45 @@ export default class GitReference {
     return this.isEmpty || this.isUnknown;
   }
 
-  get isNotUnknown() {
+  get isKnown() {
     return !this.isUnknown;
-  }
-
-  get isValidated() {
-    return !!this.#sha;
   }
 
   toString() {
     return `${this.type}:${this.ref || this.short || this.#sha || '{empty}'}`;
   }
 
-  static parseValue(raw?: string) {
+  toJSON() {
+    return {
+      ...this,
+      sha: this.#sha,
+      isValidated: this.isValidated
+    };
+  }
+
+  static parseShort(raw?: string) {
     if (!raw) return '';
-    return raw.trim().replace(/^refs\/(heads|tags|pull)\//gi, '');
+    return raw.trim().replace(REFS_PREFIXES_EXPRESSION, '');
+  }
+
+  static parseType(raw?: string): ReferenceType {
+    const sanitized = raw?.trim();
+    if (!sanitized) return ReferenceType.unknown;
+
+    for (const [type, prefix] of referenceTypeMapperEntries) {
+      if (sanitized.startsWith(prefix)) {
+        return type;
+      }
+    }
+    return ReferenceType.unknown;
   }
 
   static parse(raw?: string) {
-    let type: ReferenceType = ReferenceType.unknown;
-    const sanitized = raw?.trim();
-    if (!sanitized) return GitReference.Unknown();
+    const type = GitReference.parseType(raw);
+    const short = this.parseShort(raw);
 
-    if (sanitized.startsWith(REFS_HEADS)) {
-      type = ReferenceType.branch;
-    }
-    if (sanitized.startsWith(REFS_TAGS)) {
-      type = ReferenceType.tag;
-    }
-    if (sanitized.startsWith(REFS_PULL)) {
-      type = ReferenceType.pr;
-    }
-
-    const parsedValue = this.parseValue(raw);
     if (type === ReferenceType.pr) {
-      const pullNumber = parsePullNumberFromReferenceValue(parsedValue);
+      const pullNumber = parsePullNumberFromShortReference(short);
       return pullNumber ? GitReference.PullRequest(pullNumber, raw) : GitReference.Unknown(raw);
     }
 
@@ -129,28 +160,34 @@ export default class GitReference {
     return new GitReference(reference.type, reference.value);
   }
 
+  static Empty() {
+    return new EmptyGitReference();
+  }
+
   static Unknown(value?: string) {
-    if (!value?.trim()) return new EmptyGitReference();
+    if (!value?.trim()) return GitReference.Empty();
     return new UnknownGitReference(value);
   }
 
   static Sha(value: string) {
-    if (!value?.trim()) return new EmptyGitReference();
+    if (!value?.trim()) return GitReference.Empty();
     return new GitReference(ReferenceType.sha, value);
   }
 
+  // TODO: remove
   static Tag(value: string) {
-    if (!value?.trim()) return new EmptyGitReference();
+    if (!value?.trim()) return GitReference.Empty();
     return new GitReference(ReferenceType.tag, value);
   }
 
+  // TODO: remove
   static Branch(value: string) {
-    if (!value?.trim()) return new EmptyGitReference();
+    if (!value?.trim()) return GitReference.Empty();
     return new GitReference(ReferenceType.branch, value);
   }
 
   static PullRequest(pullNumber: number, value?: string) {
-    if (!value?.trim()) return new EmptyGitReference();
+    if (!value?.trim()) return GitReference.Empty();
     return new PullRequestReference(pullNumber, value);
   }
 }
@@ -172,5 +209,9 @@ export class PullRequestReference extends GitReference {
   constructor(pullNumber: number, value?: string) {
     super(ReferenceType.pr, value);
     this.pullNumber = pullNumber;
+  }
+
+  toJSON() {
+    return super.toJSON();
   }
 }

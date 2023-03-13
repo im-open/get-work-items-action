@@ -3,7 +3,7 @@ import GitReference, {
   PullRequestReference,
   ReferenceType,
   UnknownGitReference
-} from './Reference';
+} from '../Reference';
 
 it('Should set tag reference followed by validation', () => {
   const reference = GitReference.Tag(' refs/tags/v1.0.0');
@@ -11,10 +11,11 @@ it('Should set tag reference followed by validation', () => {
   expect(reference.short).toBe('v1.0.0');
   expect(reference.value).toBe('refs/tags/v1.0.0');
   expect(reference.raw).toBe('refs/tags/v1.0.0');
+  expect(reference.ref).toBe('refs/tags/v1.0.0');
   expect(reference.toString()).toBe('tag:refs/tags/v1.0.0');
 
   expect(reference.isTag).toBeTruthy();
-  expect(reference.isNotUnknown).toBeTruthy();
+  expect(reference.isKnown).toBeTruthy();
 
   expect(reference.isBranch).toBeFalsy();
   expect(reference.isEmpty).toBeFalsy();
@@ -36,7 +37,7 @@ it('Should set branch reference followed by validation', () => {
   expect(reference.toString()).toBe('branch:refs/heads/v1.0.0');
 
   expect(reference.isBranch).toBeTruthy();
-  expect(reference.isNotUnknown).toBeTruthy();
+  expect(reference.isKnown).toBeTruthy();
 
   expect(reference.isTag).toBeFalsy();
 
@@ -46,7 +47,7 @@ it('Should set branch reference followed by validation', () => {
   expect(reference.sha).toBe('1232123123');
 });
 
-it('Should parse pull request', () => {
+it('Should parse pull request ref', () => {
   const reference = GitReference.parse('refs/pull/123/merge');
   expect(reference.type).toBe(ReferenceType.pr);
   expect(reference).toBeInstanceOf(PullRequestReference);
@@ -57,14 +58,55 @@ it('Should parse pull request', () => {
 
   expect(reference.isBranch).toBeFalsy();
   expect(reference.isTag).toBeFalsy();
-  expect(reference.isNotUnknown).toBeTruthy();
+  expect(reference.isKnown).toBeTruthy();
 });
 
-it('Should parse tag', () => {
+it('Should parse tag ref', () => {
   const reference = GitReference.parse('refs/tags/v1.0.0 ');
   expect(reference.type).toBe(ReferenceType.tag);
   expect(reference.short).toBe('v1.0.0');
+  expect(reference.ref).toBe('refs/tags/v1.0.0');
+  expect(reference.raw).toBe('refs/tags/v1.0.0');
   expect(reference.value).toBe('refs/tags/v1.0.0');
+  expect(reference.isValidatedOrFullyQualified).toBeTruthy();
+  expect(reference.isFullyQualified).toBeTruthy();
+  expect(reference.isValidated).toBeFalsy();
+});
+
+it('Should set tag value', () => {
+  const reference = GitReference.Tag('v1.0.0 ');
+  expect(reference.type).toBe(ReferenceType.tag);
+  expect(reference.short).toBe('v1.0.0');
+  expect(reference.ref).toBe('refs/tags/v1.0.0');
+  expect(reference.raw).toBe('v1.0.0');
+  expect(reference.value).toBe('refs/tags/v1.0.0');
+  expect(reference.isValidatedOrFullyQualified).toBeTruthy();
+  expect(reference.isFullyQualified).toBeTruthy();
+  expect(reference.isValidated).toBeFalsy();
+});
+
+it('Should be same when has same short and type', () => {
+  const a = GitReference.parse('refs/tags/v1.0.0');
+  const b = GitReference.Tag('v1.0.0');
+  expect(a.isSame(b)).toBeTruthy();
+});
+
+it('Should be same when has same sha', () => {
+  const a = GitReference.parse('refs/tags/v1.0.0').validate('12345');
+  const b = GitReference.Branch('main').validate('12345');
+  expect(a.isSame(b)).toBeTruthy();
+});
+
+it('Should not be same when values', () => {
+  const a = GitReference.parse('refs/tags/v1.0.1');
+  const b = GitReference.Tag('v1.0.0');
+  expect(a.isSame(b)).toBeFalsy();
+});
+
+it('Should not be same when different sha, but same type', () => {
+  const a = GitReference.parse('refs/tags/v1.0.0').validate('2222');
+  const b = GitReference.Tag('v1.0.0').validate('12345');
+  expect(a.isSame(b)).toBeFalsy();
 });
 
 it('Should parse but set as unknown', () => {
@@ -91,7 +133,7 @@ it('Should be empty reference when empty value provided', () => {
   expect(tagReference.isUnknown).toBeTruthy();
   expect(tagReference.isBranch).toBeFalsy();
   expect(tagReference.isTag).toBeFalsy();
-  expect(tagReference.isNotUnknown).toBeFalsy();
+  expect(tagReference.isKnown).toBeFalsy();
   expect(tagReference.isValidated).toBeFalsy();
 
   const shaReference = GitReference.Sha('');

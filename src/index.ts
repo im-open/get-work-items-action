@@ -7,6 +7,7 @@ import {
 } from './globals';
 import getWorkItems from './identify';
 import { getAllContexts } from './contexts';
+import { context } from '@actions/github';
 
 // Global inputs
 // ------------
@@ -19,6 +20,7 @@ const contextInput = core.getInput('context');
 const patternsInput = core.getMultilineInput('pattern', { trimWhitespace: true });
 const listDelimiter = core.getInput('list-delimiter');
 const referenceInput = core.getInput('reference');
+const fallBackToWorkflowContext = core.getBooleanInput('fallback-to-workflow-context');
 
 // TODO: don't fail on missing if PR has certain labels
 
@@ -52,9 +54,10 @@ async function run() {
     : [DEFAULT_WORK_ITEM_PATTERN];
   console.info(`Using patterns [${patterns.join(', ')}] to find work items`);
 
+  const reference = referenceInput || (fallBackToWorkflowContext ? context.ref : undefined);
   const contexts = [
     ...[contextInput],
-    ...(await getAllContexts(referenceInput, canOverrideConstraints, token))
+    ...(await getAllContexts(reference, canOverrideConstraints, token))
   ].filter(Boolean);
 
   if (!contexts.length) {
@@ -76,11 +79,10 @@ async function run() {
   core.setOutput('primary', primaryWorkItem);
   core.info(`Set output var: primary = ${primaryWorkItem}`);
 
-  // const result = isResultDelimitedList ? workItems.join(listDelimiter) : JSON.stringify(workItems);
   const result = isResultDelimitedList ? workItems.join(listDelimiter) : workItems;
 
   core.setOutput('result', result);
-  core.info(`Set output var: result = ${result}`);
+  core.info(`Set output var: result = ${Array.isArray(result) ? result.join(', ') : result}`);
 
   if (createEnvVariable) {
     core.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);

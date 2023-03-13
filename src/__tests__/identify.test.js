@@ -1,5 +1,5 @@
-import { DEFAULT_WORK_ITEM_PATTERN } from './globals';
-import getWorkItems from './identify';
+import { DEFAULT_WORK_ITEM_PATTERN } from '../globals';
+import getWorkItems from '../identify';
 
 const pattern = DEFAULT_WORK_ITEM_PATTERN;
 

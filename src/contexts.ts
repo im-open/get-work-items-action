@@ -11,22 +11,22 @@ import {
   ICommit,
   Octokit
 } from './github-api';
-import { resolveLatestReleaseReference, validateReference } from './references';
-import GitReference, { PullRequestReference } from './Reference';
+import { resolveLatestReleaseReference, validateReference } from './utils';
+import GitReference, { PullRequestReference, ReferenceType } from './Reference';
 
 // Context specific inputs
 // ------------
 
 const failOnUnknownReferenceType = core.getBooleanInput('fail-on-unknown-reference');
 
+const includePR = core.getBooleanInput('include-pr');
 const includeReleaseContexts = core.getBooleanInput('include-release');
-const onlyUseReleaseContexts = core.getBooleanInput('include-commits');
+const onlyUseReleaseContexts = core.getBooleanInput('only-release');
 const includeCommits = core.getBooleanInput('include-commits');
 
-const baseReferenceInput = core.getInput('baseReference');
+const baseReferenceInput = core.getInput('base-reference');
 const defaultBranchInput = core.getInput('default-branch', { required: true });
 
-const fallBackToWorkflowContext = core.getBooleanInput('fallback-to-workflow-context');
 const fallbackToLatest = core.getBooleanInput('fallback-base-reference');
 const fallbackToLatestIfDefault = core.getBooleanInput('fallback-base-reference-if-default');
 
@@ -45,15 +45,22 @@ async function getContextsFromPullRequest(
 ): Promise<IContext[]> {
   if (!pullRequest) throw new TypeError('Missing pull request payload');
 
+  const contexts: IContext[] = [];
+
   // https://docs.github.com/en/webhooks-and-events/webhooks/webhook-events-and-payloads#pull_request
   const { title, body, number, commits: commitCount } = pullRequest;
-  console.info(
-    `Searching context within PR #${context.payload.pull_request?.number} [${title}]...`
-  );
+
+  if (includePR) {
+    console.info(
+      `Including context within PR #${context.payload.pull_request?.number} [${title}] title and description`
+    );
+
+    // Order is important. Title is top priority
+    contexts.push(title);
+    contexts.push(body);
+  }
   core.debug(`PR #${number} commit count [${commitCount}]`);
 
-  // Order is important. Title is top priority
-  const contexts = [title, body] as IContext[];
   if (!includeCommits || !octokit) return contexts;
 
   const commits = await getPRCommits(octokit, number);
@@ -72,8 +79,12 @@ async function getContextFromCommits(octokit: Octokit, reference: GitReference) 
   }
 
   if (!fallbackToLatest) {
-    baseReference = await validateReference(octokit, baseReference);
-    core.debug(`Validated base reference ${JSON.stringify(baseReference, undefined, 2)}`);
+    baseReference = await validateReference(
+      octokit,
+      baseReference,
+      fallbackToLatestIfDefault || failOnUnknownReferenceType
+    );
+    core.debug(`Validated [base] reference ${JSON.stringify(baseReference, undefined, 2)}`);
   }
 
   if (fallbackToLatest || fallbackToLatestIfDefault) {
@@ -116,7 +127,11 @@ async function getContextsFromRelease(
   octokit: Octokit,
   reference: GitReference
 ): Promise<IContext[]> {
-  const contexts: string[] = [];
+  const contexts: IContext[] = [];
+
+  if (reference.type !== ReferenceType.tag) {
+    throw new TypeError(`Reference must be a tag`);
+  }
 
   const release = await getRelease(octokit, reference);
   if (!release) {
@@ -124,9 +139,15 @@ async function getContextsFromRelease(
     return [];
   }
   console.info("Tag is also release! Including release's title and body.");
+
+  if (release.isDraft || release.isPreRelease) {
+    core.warning(
+      `Release ${reference.short} is draft [${release.isDraft}] or pre-release [${release.isPreRelease}]`
+    );
+  }
+
   contexts.push(release.name);
   contexts.push(release.body);
-
   return contexts;
 }
 
@@ -139,20 +160,25 @@ async function getContextsFromReference(
     return await getContextsFromPullRequest(pullRequest as NonNullable<PullRequest>, octokit);
   }
 
-  const pullRequest = reference.sha ? await getPullRequestFromSha(octokit, reference) : undefined;
+  const pullRequest = reference.isValidated
+    ? await getPullRequestFromSha(octokit, reference)
+    : undefined;
 
   if (pullRequest) {
     console.info('Associated PR found!');
     return await getContextsFromPullRequest(pullRequest, octokit);
   }
 
-  console.info('No associated PR found! Attempting to include commits using base reference.');
+  console.info('No associated PR found!');
+  if (!baseReferenceInput) return [];
+
+  console.info('Attempting to include commits using base reference...');
   return await getContextFromCommits(octokit, reference);
 }
 
 export async function getAllContexts(
-  referenceRaw: string,
-  canOverrideConstraints: boolean,
+  referenceRaw?: string,
+  canOverrideConstraints?: boolean,
   token?: string
 ): Promise<IContext[]> {
   const contexts: string[][] = [];
@@ -163,7 +189,7 @@ export async function getAllContexts(
   }
 
   // Get Context from PR
-  if (isPullRequest && !referenceRaw) {
+  if (isPullRequest && !onlyUseReleaseContexts) {
     contexts.push(
       await getContextsFromPullRequest(context.payload.pull_request as PullRequest, octokit)
     );
@@ -174,23 +200,19 @@ export async function getAllContexts(
     return contexts.flat();
   }
 
-  const reference = await validateReference(
-    octokit,
-    referenceRaw || fallBackToWorkflowContext ? context.ref : undefined
-  );
+  const reference = await validateReference(octokit, referenceRaw, failOnUnknownReferenceType);
 
   if (reference.isEmptyOrUnknown && failOnUnknownReferenceType) {
     throw new Error(`Reference is unknown [${reference}]`);
   }
   if (reference.isEmpty) return contexts.flat();
   core.debug(`Validated reference ${JSON.stringify(reference, undefined, 2)}`);
-  console.info(`Identified reference [${reference}]!`);
 
-  // Get context from release
+  // Get context from release and add before anything else
   if (reference.isTag && (includeReleaseContexts || onlyUseReleaseContexts)) {
-    contexts.push(await getContextsFromRelease(octokit, reference));
-    if (onlyUseReleaseContexts) return contexts.flat();
+    contexts.unshift(await getContextsFromRelease(octokit, reference));
   }
+  if ((isPullRequest && !canOverrideConstraints) || onlyUseReleaseContexts) return contexts.flat();
 
   // Get context from reference commits
   contexts.push(await getContextsFromReference(octokit, reference));

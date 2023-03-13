@@ -1,3 +1,5 @@
 module.exports = {
-  debug: () => undefined
+  debug: () => undefined,
+  warning: () => undefined,
+  info: () => undefined
 };

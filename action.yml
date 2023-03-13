@@ -16,6 +16,7 @@ inputs:
     required: true
     default: \b[a-zA-Z]+-\d+\b
 
+  # TODO: remove, only have list-delimiter
   to-delimited-list:
     description: Set output result to delimited list
     required: false
@@ -36,15 +37,20 @@ inputs:
     required: false
     default: 'false'
 
+  include-pr:
+    description: Include pull request's title and body if exists
+    required: false
+    default: 'true'
+
   include-release:
-    description: Include searching for work items in a tag's release if exists
+    description: Include searching for work items in a tag's release title and body if exists
     required: false
     default: 'true'
 
   only-release:
     description: Only search for work items in a release if the reference is a tag
     required: false
-    default: 'true'
+    default: 'false'
 
   reference:
     description: Release, tag, branch or sha to search for work items. Defaults to the current workflow's context.
@@ -53,7 +59,6 @@ inputs:
   base-reference:
     description: A release, tag or branch. If unable to identify a merged or open PR, the base branch is required to perform commit lookups
     required: false
-    default: main
 
   default-branch:
     description: Default branch to fallback
@@ -99,6 +104,8 @@ inputs:
 
   fail-on-unknown-reference:
     description: Fail if head or base reference is unknown
+    required: false
+    default: 'true'
 
   override-constraints:
     description: Mainly used for running specific tests on a PR

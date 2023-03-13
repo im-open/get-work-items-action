@@ -23,6 +23,15 @@ module.exports = {
   },
   overrides: [
     {
+      files: ['*.js'],
+      rules: {
+        '@typescript-eslint/no-unsafe-argument': 'off',
+        '@typescript-eslint/no-unsafe-assignment': 'off',
+        '@typescript-eslint/no-unsafe-call': 'off',
+        '@typescript-eslint/no-unsafe-member-access': 'off'
+      }
+    },
+    {
       files: ['**/?(*.)+(test)?(s).[jt]s'],
       extends: ['plugin:jest/recommended', 'plugin:jest/style', 'prettier'],
       env: {
