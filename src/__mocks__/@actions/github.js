@@ -4,5 +4,6 @@ module.exports = {
       owner: 'some-org',
       repo: 'some-repo'
     }
-  }
+  },
+  payload: undefined
 };

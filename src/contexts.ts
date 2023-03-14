@@ -19,7 +19,7 @@ import GitReference, { PullRequestReference, ReferenceType } from './Reference';
 
 const failOnUnknownReferenceType = core.getBooleanInput('fail-on-unknown-reference');
 
-const includePR = core.getBooleanInput('include-pr');
+const includePRContexts = core.getBooleanInput('include-pr');
 const includeReleaseContexts = core.getBooleanInput('include-release');
 const onlyUseReleaseContexts = core.getBooleanInput('only-release');
 const includeCommits = core.getBooleanInput('include-commits');
@@ -33,7 +33,6 @@ const fallbackToLatestIfDefault = core.getBooleanInput('fallback-base-reference-
 // ------------
 
 function reduceCommits(commits: ICommit[]) {
-  // TODO: order by commit date
   // Place newer commits as higher priority
   return commits.reverse().map(({ message }) => message);
 }
@@ -50,7 +49,7 @@ async function getContextsFromPullRequest(
   // https://docs.github.com/en/webhooks-and-events/webhooks/webhook-events-and-payloads#pull_request
   const { title, body, number, commits: commitCount } = pullRequest;
 
-  if (includePR) {
+  if (includePRContexts) {
     console.info(
       `Including context within PR #${context.payload.pull_request?.number} [${title}] title and description`
     );
@@ -182,6 +181,8 @@ export async function getAllContexts(
   token?: string
 ): Promise<IContext[]> {
   const contexts: string[][] = [];
+
+  if (!includePRContexts && !includeCommits && !referenceRaw && !includeReleaseContexts) return [];
 
   const octokit = token ? getOctokit(token) : undefined;
   if (!octokit && includeCommits) {

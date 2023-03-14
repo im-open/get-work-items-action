@@ -6,7 +6,6 @@ let getReleaseTag = {};
 let getRef = {};
 let getCommit = {};
 
-// TODO: ah improve
 let octokit = {
   rest: {
     repos: {
@@ -149,14 +148,7 @@ it('Should throw no release exists on main branch', async () => {
 
   let error;
   try {
-    await resolveLatestReleaseReference(
-      {
-        ...octokit
-      },
-      baseReference,
-      false,
-      'main'
-    );
+    await resolveLatestReleaseReference(octokit, baseReference, false, 'main');
   } catch (e) {
     error = e;
   } finally {
@@ -173,14 +165,7 @@ it('Should throw not validated for reference', async () => {
 
   let error;
   try {
-    await resolveLatestReleaseReference(
-      {
-        ...octokit
-      },
-      baseReference,
-      false,
-      'main'
-    );
+    await resolveLatestReleaseReference(octokit, baseReference, false, 'main');
   } catch (e) {
     error = e;
   } finally {

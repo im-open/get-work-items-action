@@ -2199,10 +2199,10 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       command_1.issueCommand("error", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
     exports.error = error;
-    function warning4(message, properties = {}) {
+    function warning5(message, properties = {}) {
       command_1.issueCommand("warning", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
-    exports.warning = warning4;
+    exports.warning = warning5;
     function notice(message, properties = {}) {
       command_1.issueCommand("notice", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
@@ -7692,6 +7692,11 @@ var core5 = __toESM(require_core());
 
 // src/globals.ts
 var import_github = __toESM(require_github());
+var PossibleError = class extends Error {
+  constructor(message) {
+    super(message);
+  }
+};
 var DEFAULT_WORK_ITEM_PATTERN = /\b[a-zA-Z]+-\d+\b/gi;
 var ENV_VAR_WORK_ITEM_NAME = "PRIMARY_WORK_ITEM";
 var REFS_HEADS = `refs/heads/`;
@@ -7700,11 +7705,6 @@ var REFS_PULL = `refs/pull/`;
 var REFS_PREFIXES_EXPRESSION = /^refs\/(heads|tags|pull)\//gi;
 var repoFullName = `${import_github.context.repo.owner}/${import_github.context.repo.repo}`;
 var isPullRequest = import_github.context.eventName === "pull_request" || import_github.context.eventName === "pull_request_target";
-var PossibleError = class extends Error {
-  constructor(message) {
-    super(message);
-  }
-};
 
 // src/identify.ts
 var core = __toESM(require_core());
@@ -8221,7 +8221,7 @@ function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, de
 
 // src/contexts.ts
 var failOnUnknownReferenceType = core4.getBooleanInput("fail-on-unknown-reference");
-var includePR = core4.getBooleanInput("include-pr");
+var includePRContexts = core4.getBooleanInput("include-pr");
 var includeReleaseContexts = core4.getBooleanInput("include-release");
 var onlyUseReleaseContexts = core4.getBooleanInput("only-release");
 var includeCommits = core4.getBooleanInput("include-commits");
@@ -8239,7 +8239,7 @@ function getContextsFromPullRequest(pullRequest, octokit) {
       throw new TypeError("Missing pull request payload");
     const contexts = [];
     const { title, body, number, commits: commitCount } = pullRequest;
-    if (includePR) {
+    if (includePRContexts) {
       console.info(
         `Including context within PR #${(_a = import_github3.context.payload.pull_request) == null ? void 0 : _a.number} [${title}] title and description`
       );
@@ -8344,6 +8344,8 @@ function getContextsFromReference(octokit, reference) {
 function getAllContexts(referenceRaw, canOverrideConstraints2, token2) {
   return __async(this, null, function* () {
     const contexts = [];
+    if (!includePRContexts && !includeCommits && !referenceRaw && !includeReleaseContexts)
+      return [];
     const octokit = token2 ? (0, import_github3.getOctokit)(token2) : void 0;
     if (!octokit && includeCommits) {
       throw Error("GitHub token is required when attempting to search for work items within commits");
@@ -8386,7 +8388,13 @@ var fallBackToWorkflowContext = core5.getBooleanInput("fallback-to-workflow-cont
 var canOverrideConstraints = core5.getBooleanInput("override-constraints");
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
+var overrideMissingWorkItemLabelInputs = core5.getMultilineInput("fail-on-missing-except-for-labels", { trimWhitespace: true }).map((label) => label.toLowerCase());
 var createEnvVariable = core5.getBooleanInput("create-env-variable");
+function getPullRequestOverrideLabels() {
+  var _a, _b, _c, _d;
+  const pullRequestLabels = (_d = (_c = (_b = (_a = import_github4.context.payload) == null ? void 0 : _a.pull_request) == null ? void 0 : _b.labels) == null ? void 0 : _c.map(({ name }) => name)) != null ? _d : [];
+  return pullRequestLabels.filter((label) => overrideMissingWorkItemLabelInputs.includes(label));
+}
 function run() {
   return __async(this, null, function* () {
     if ((!token || !referenceInput) && !contextInput && !isPullRequest) {
@@ -8397,7 +8405,7 @@ function run() {
     }
     if (!canOverrideConstraints && isPullRequest && referenceInput) {
       core5.setFailed(
-        "Cannot search for work items in both a reference [release, tag, branch or sha] and a Pull Request"
+        "Cannot search for work items in both a reference [release, tag, branch or sha] and a Pull Request!"
       );
       return;
     }
@@ -8409,15 +8417,31 @@ function run() {
       ...yield getAllContexts(reference, canOverrideConstraints, token)
     ].filter(Boolean);
     if (!contexts.length) {
-      throw new PossibleError("No contexts to search for work items");
+      throw new PossibleError("No contexts in which to search for work items!");
     }
     core5.debug(`Context details: 
 ${contexts.join("\n--------------\n")}
 ------- end --------`);
     const workItems = getWorkItems(contexts, patterns);
+    const pullRequestOverrideLabels = getPullRequestOverrideLabels();
+    const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
+    if (!workItems.length && failOnMissing && hasOverrideMissingLabels) {
+      console.info(
+        `Override labels identified [${pullRequestOverrideLabels.join(
+          ", "
+        )}]. Will not fail on missing work items...`
+      );
+    }
+    if (!workItems.length && failOnMissing && !hasOverrideMissingLabels) {
+      core5.warning(
+        `No override labels identified. Disable 'fail-on-missing' input or include on the PR an override label [${overrideMissingWorkItemLabelInputs.join(
+          ", "
+        )}]`
+      );
+    }
     if (!workItems.length) {
-      const message = `No work items found in context using patterns [${patterns.join(", ")}]`;
-      failOnMissing ? core5.setFailed(message) : console.info(message);
+      const message = "No work items found in context!";
+      failOnMissing && !hasOverrideMissingLabels ? core5.setFailed(message) : console.info(message);
       return;
     }
     const primaryWorkItem = workItems[0];

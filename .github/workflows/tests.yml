@@ -51,6 +51,9 @@ jobs:
         id: find-in-context
         uses: ./ # Uses an action in the root directory
         with:
+          include-pr: false
+          include-release: false
+          include-commits: false
           context: This is a test with ENIFP-1234, to see if it finds the work
             item and removes its duplicates ENIFP-1234.
           create-env-variable: true
@@ -72,6 +75,9 @@ jobs:
       - name: Should output work item to env. vars - Act
         uses: ./
         with:
+          include-pr: false
+          include-release: false
+          include-commits: false
           create-env-variable: true
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
@@ -91,6 +97,9 @@ jobs:
         id: find-many-in-context
         uses: ./
         with:
+          include-pr: false
+          include-release: false
+          include-commits: false
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
             item and removes its duplicates ENIFP-1234.
@@ -98,8 +107,6 @@ jobs:
             But then we have another WE-11111.
 
             And WE-132abc should not count.
-
-      - run: echo "Test Output - ${{ toJSON(steps.find-many-in-context.outputs) }}"
 
       - name: Should find multiple work items in context provided - Assert
         if: >-
@@ -116,6 +123,9 @@ jobs:
         id: delimited-list
         uses: ./
         with:
+          include-pr: false
+          include-release: false
+          include-commits: false
           list-delimiter: ','
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
@@ -125,13 +135,43 @@ jobs:
 
             And WE-132abc should not count.
 
-      - run: echo "Test Output - ${{ toJSON(steps.delimited-list.outputs) }}"
-
       - name: Should output work items as delimited list - Assert
         if: >-
           ${{ 
             steps.delimited-list.outputs.primary != 'ENIFP-1234'
             && steps.delimited-list.outputs.result != 'ENIFP-1234,WE-11111'
+          }}
+        run: exit 1
+
+      # Should fail on missing override labels
+      # -----------
+
+      - name: Should fail on missing override labels - Act
+        continue-on-error: true
+        id: fail-on-missing
+        uses: ./
+        with:
+          override-constraints: true
+          include-pr: false
+          include-release: false
+          include-commits: false
+          fail-on-missing: true
+          context: No work items
+
+      - name: Should fail on missing override labels or pass on including override labels - Assert
+        if: >-
+          ${{ 
+            (
+              steps.fail-on-missing.outcome == 'success' &&  
+              !contains(github.event.pull_request.labels.*.name, 'non-production') && 
+              !contains(github.event.pull_request.labels.*.name, 'supporting-production')
+            ) ||
+            (
+            steps.fail-on-missing.outcome == 'failure' && (
+              contains(github.event.pull_request.labels.*.name, 'non-production') || 
+              contains(github.event.pull_request.labels.*.name, 'supporting-production')
+            )
+          )
           }}
         run: exit 1
 
@@ -176,8 +216,6 @@ jobs:
           include-pr: false
           include-commits: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-commits.outputs) }}"
 
       - name: Should find work item in commits, not PR context  - Assert
         if: >-
@@ -235,8 +273,6 @@ jobs:
           reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - run: echo "Test Output - ${{ toJSON(steps.find-in-release-commits.outputs) }}"
-
       - name: Should find work item in release body and commits - Assert
         if: >-
           ${{ 
@@ -255,15 +291,12 @@ jobs:
         id: find-in-only-commits
         uses: ./
         with:
+          override-constraints: true
           include-pr: false
           include-release: false
-          override-constraints: true
           include-commits: true
           reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - run: echo "Test Output - ${{ toJSON(steps.find-in-only-commits.outputs) }}"
-      - run: echo "Contains - ${{ contains(fromJSON(steps.find-in-only-commits.outputs.result), 'FAKE-2222') }}"
 
       - name: Should find work item in PR commits  - Assert
         if: >-
@@ -318,8 +351,6 @@ jobs:
           reference: ${{ github.ref }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - run: echo "Test Output - ${{ toJSON(steps.find-in-ref-commits.outputs) }}"
-
       - name: Should find work items in fully-formed ref in release-PR title and body, or branch-tag commits - Assert
         if: steps.find-in-ref-commits.outputs.primary == ''
         run: exit 1
@@ -338,8 +369,6 @@ jobs:
           fallback-base-reference-if-default: true
           reference: ${{ github.sha }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - run: echo "Test Output - ${{ toJSON(steps.find-in-sha-commits.outputs) }}"
 
       # If a PR, should fail because the SHA does not exist yet in main as a merged PR
       - name: Should find work items in sha related commits or if PR fail - Assert
@@ -363,8 +392,6 @@ jobs:
           include-commits: false
           reference: main
           github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - run: echo "Test Output - ${{ toJSON(steps.find-in-main.outputs) }}"
 
       - name: Should find work items in latest release when main is compared against itself - Assert
         if: steps.find-in-main.outputs.primary == ''

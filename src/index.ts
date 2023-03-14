@@ -27,11 +27,22 @@ const fallBackToWorkflowContext = core.getBooleanInput('fallback-to-workflow-con
 const canOverrideConstraints = core.getBooleanInput('override-constraints');
 const failOnError = core.getBooleanInput('fail-on-error');
 const failOnMissing = core.getBooleanInput('fail-on-missing');
+const overrideMissingWorkItemLabelInputs = core
+  .getMultilineInput('fail-on-missing-except-for-labels', { trimWhitespace: true })
+  .map(label => label.toLowerCase());
 
 // const onlyResolvedWorkItems = core.getBooleanInput('only-resolved');
 const createEnvVariable = core.getBooleanInput('create-env-variable');
 
 // ------------
+
+function getPullRequestOverrideLabels() {
+  const pullRequestLabels =
+    (context.payload?.pull_request?.labels as Record<string, string>[])?.map(({ name }) => name) ??
+    [];
+
+  return pullRequestLabels.filter(label => overrideMissingWorkItemLabelInputs.includes(label));
+}
 
 async function run() {
   if ((!token || !referenceInput) && !contextInput && !isPullRequest) {
@@ -43,7 +54,7 @@ async function run() {
 
   if (!canOverrideConstraints && isPullRequest && referenceInput) {
     core.setFailed(
-      'Cannot search for work items in both a reference [release, tag, branch or sha] and a Pull Request'
+      'Cannot search for work items in both a reference [release, tag, branch or sha] and a Pull Request!'
     );
     return;
   }
@@ -60,15 +71,34 @@ async function run() {
   ].filter(Boolean);
 
   if (!contexts.length) {
-    throw new PossibleError('No contexts to search for work items');
+    throw new PossibleError('No contexts in which to search for work items!');
   }
 
   core.debug(`Context details: \n${contexts.join('\n--------------\n')}\n------- end --------`);
   const workItems = getWorkItems(contexts, patterns);
 
+  const pullRequestOverrideLabels = getPullRequestOverrideLabels();
+  const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
+
+  if (!workItems.length && failOnMissing && hasOverrideMissingLabels) {
+    console.info(
+      `Override labels identified [${pullRequestOverrideLabels.join(
+        ', '
+      )}]. Will not fail on missing work items...`
+    );
+  }
+
+  if (!workItems.length && failOnMissing && !hasOverrideMissingLabels) {
+    core.warning(
+      `No override labels identified. Disable 'fail-on-missing' input or include on the PR an override label [${overrideMissingWorkItemLabelInputs.join(
+        ', '
+      )}]`
+    );
+  }
+
   if (!workItems.length) {
-    const message = `No work items found in context using patterns [${patterns.join(', ')}]`;
-    failOnMissing ? core.setFailed(message) : console.info(message);
+    const message = 'No work items found in context!';
+    failOnMissing && !hasOverrideMissingLabels ? core.setFailed(message) : console.info(message);
     return;
   }
 
