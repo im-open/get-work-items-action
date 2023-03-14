@@ -8351,7 +8351,6 @@ var canOverrideConstraints = core5.getBooleanInput("override-constraints");
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
 var createEnvVariable = core5.getBooleanInput("create-env-variable");
-var isResultDelimitedList = core5.getBooleanInput("to-delimited-list");
 function run() {
   return __async(this, null, function* () {
     if ((!token || !referenceInput) && !contextInput && !isPullRequest) {
@@ -8388,7 +8387,7 @@ ${contexts.join("\n--------------\n")}
     const primaryWorkItem = workItems[0];
     core5.setOutput("primary", primaryWorkItem);
     core5.info(`Set output var: primary = ${primaryWorkItem}`);
-    const result = isResultDelimitedList ? workItems.join(listDelimiter) : workItems;
+    const result = listDelimiter ? workItems.join(listDelimiter) : workItems;
     core5.setOutput("result", result);
     core5.info(`Set output var: result = ${Array.isArray(result) ? result.join(", ") : result}`);
     if (createEnvVariable) {

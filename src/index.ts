@@ -30,7 +30,6 @@ const failOnMissing = core.getBooleanInput('fail-on-missing');
 
 // const onlyResolvedWorkItems = core.getBooleanInput('only-resolved');
 const createEnvVariable = core.getBooleanInput('create-env-variable');
-const isResultDelimitedList = core.getBooleanInput('to-delimited-list');
 
 // ------------
 
@@ -79,7 +78,7 @@ async function run() {
   core.setOutput('primary', primaryWorkItem);
   core.info(`Set output var: primary = ${primaryWorkItem}`);
 
-  const result = isResultDelimitedList ? workItems.join(listDelimiter) : workItems;
+  const result = listDelimiter ? workItems.join(listDelimiter) : workItems;
 
   core.setOutput('result', result);
   core.info(`Set output var: result = ${Array.isArray(result) ? result.join(', ') : result}`);

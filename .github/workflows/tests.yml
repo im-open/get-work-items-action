@@ -109,6 +109,32 @@ jobs:
           }}
         run: exit 1
 
+      # Should output work items as delimited list
+      # -----------
+
+      - name: Should output work items as delimited list - Act
+        id: delimited-list
+        uses: ./
+        with:
+          list-delimiter: ','
+          context: |
+            This is a test with ENIFP-1234, to see if it finds the work 
+            item and removes its duplicates ENIFP-1234.
+
+            But then we have another WE-11111.
+
+            And WE-132abc should not count.
+
+      - run: echo "Test Output - ${{ toJSON(steps.delimited-list.outputs) }}"
+
+      - name: Should output work items as delimited list - Assert
+        if: >-
+          ${{ 
+            steps.delimited-list.outputs.primary != 'ENIFP-1234'
+            && steps.delimited-list.outputs.result != 'ENIFP-1234,WE-11111'
+          }}
+        run: exit 1
+
   integrations-pr:
     if: github.event_name == 'pull_request'
     strategy:
@@ -161,7 +187,6 @@ jobs:
         uses: ./
         with:
           override-constraints: true
-          to-delimited-list: true
           fallback-to-workflow-context: false
           only-release: true
           reference: v1.0.1
@@ -189,8 +214,6 @@ jobs:
           only-release: false
           reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      # TODO: Found 0 commits in reference [dfc0e46afb04b86d67be3625c804583816dfa587]
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-release-commits.outputs) }}"
 

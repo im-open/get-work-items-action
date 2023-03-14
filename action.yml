@@ -16,16 +16,9 @@ inputs:
     required: true
     default: \b[a-zA-Z]+-\d+\b
 
-  # TODO: remove, only have list-delimiter
-  to-delimited-list:
-    description: Set output result to delimited list
-    required: false
-    default: 'false'
-
   list-delimiter:
     description: Separate work items with delimiter
     required: false
-    default: ','
 
   create-env-variable:
     description: Create environment variable IDENTIFIED_WORK_ITEM with the primary work item

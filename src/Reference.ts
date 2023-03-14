@@ -174,13 +174,11 @@ export default class GitReference {
     return new GitReference(ReferenceType.sha, value);
   }
 
-  // TODO: remove
   static Tag(value: string) {
     if (!value?.trim()) return GitReference.Empty();
     return new GitReference(ReferenceType.tag, value);
   }
 
-  // TODO: remove
   static Branch(value: string) {
     if (!value?.trim()) return GitReference.Empty();
     return new GitReference(ReferenceType.branch, value);
