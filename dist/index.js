@@ -87,6 +87,15 @@ var __async = (__this, __arguments, generator) => {
     step((generator = generator.apply(__this, __arguments)).next());
   });
 };
+var __forAwait = (obj, it, method) => {
+  it = obj[Symbol.asyncIterator];
+  method = (key, fn) => (fn = obj[key]) && (it[key] = (arg) => new Promise((resolve, reject, done) => {
+    arg = fn.call(obj, arg);
+    done = arg.done;
+    return Promise.resolve(arg.value).then((value) => resolve({ value, done }), reject);
+  }));
+  return it ? it.call(obj) : (obj = obj[Symbol.iterator](), it = {}, method("next"), method("return"), it);
+};
 
 // node_modules/@actions/core/lib/utils.js
 var require_utils = __commonJS({
@@ -7870,13 +7879,11 @@ var _GitReference = class {
       return _GitReference.Empty();
     return new _GitReference("sha" /* sha */, value);
   }
-  // TODO: remove
   static Tag(value) {
     if (!(value == null ? void 0 : value.trim()))
       return _GitReference.Empty();
     return new _GitReference("tag" /* tag */, value);
   }
-  // TODO: remove
   static Branch(value) {
     if (!(value == null ? void 0 : value.trim()))
       return _GitReference.Empty();
@@ -8055,12 +8062,29 @@ function getPRCommits(octokit, pullNumber) {
   return __async(this, null, function* () {
     if (!pullNumber)
       throw new TypeError("Missing pull number");
+    const commits = [];
     try {
-      const { data: commits } = yield octokit.rest.pulls.listCommits(__spreadProps(__spreadValues({}, import_github2.context.repo), {
-        pull_number: pullNumber,
-        per_page: 100
+      const iterator = octokit.paginate.iterator(octokit.rest.pulls.listCommits, __spreadProps(__spreadValues({}, import_github2.context.repo), {
+        pull_number: pullNumber
       }));
-      return commits.map(({ commit, sha }) => ({ message: commit.message, sha }));
+      try {
+        for (var iter = __forAwait(iterator), more, temp, error; more = !(temp = yield iter.next()).done; more = false) {
+          const { data } = temp.value;
+          for (const { commit, sha } of data) {
+            commits.push({ message: commit.message, sha });
+          }
+        }
+      } catch (temp) {
+        error = [temp];
+      } finally {
+        try {
+          more && (temp = iter.return) && (yield temp.call(iter));
+        } finally {
+          if (error)
+            throw error[0];
+        }
+      }
+      return commits;
     } catch (e) {
       if (e.status === 404) {
         core2.debug(`No commits found within PR [${pullNumber}]`);
@@ -8079,17 +8103,29 @@ function getCommits(octokit, headLog, baseLog) {
     if (!baseLog)
       throw new TypeError("Missing base log");
     const basehead = `${baseLog}...${headLog}`;
+    const commits = [];
     try {
-      const {
-        commits
-      } = (
-        // TODO: pagination
-        (yield octokit.rest.repos.compareCommitsWithBasehead(__spreadProps(__spreadValues({}, import_github2.context.repo), {
-          basehead,
-          per_page: 30
-        }))).data
-      );
-      return commits.map(({ commit, sha }) => ({ message: commit.message, sha }));
+      const iterator = octokit.paginate.iterator(octokit.rest.repos.compareCommitsWithBasehead, __spreadProps(__spreadValues({}, import_github2.context.repo), {
+        basehead
+      }));
+      try {
+        for (var iter = __forAwait(iterator), more, temp, error; more = !(temp = yield iter.next()).done; more = false) {
+          const { data } = temp.value;
+          for (const { commit, sha } of data.commits) {
+            commits.push({ message: commit.message, sha });
+          }
+        }
+      } catch (temp) {
+        error = [temp];
+      } finally {
+        try {
+          more && (temp = iter.return) && (yield temp.call(iter));
+        } finally {
+          if (error)
+            throw error[0];
+        }
+      }
+      return commits;
     } catch (e) {
       if (e.status === 404) {
         console.warn(`No commits found with basehead [${basehead}]`);

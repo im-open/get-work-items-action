@@ -147,10 +147,10 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      # Should find work item in PR description context
+      # Should find work item in PR context
       # -----------
 
-      - name: Should find work item in PR description context - Act
+      - name: Should find work item in PR context - Act
         id: find-in-pr-context
         uses: ./
         with:
@@ -158,11 +158,31 @@ jobs:
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-context.outputs) }}"
 
-      - name: Should find work item in PR description context - Assert
+      - name: Should find work item in PR context - Assert
         if: >-
           ${{ 
             steps.find-in-pr-context.outputs.primary == ''
             && contains(fromJSON(steps.find-in-pr-context.outputs.result), 'FAKE-1234')
+          }}
+        run: exit 1
+
+      # Should find work item in commits, not PR context
+      # -----------
+
+      - name: Should find work item in commits, not PR context  - Act
+        id: find-in-pr-commits
+        uses: ./
+        with:
+          include-pr: false
+          include-commits: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-commits.outputs) }}"
+
+      - name: Should find work item in commits, not PR context  - Assert
+        if: >-
+          ${{ 
+            steps.find-in-pr-commits.outputs.primary == ''
           }}
         run: exit 1
 

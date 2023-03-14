@@ -26,7 +26,10 @@ inputs:
     default: 'false'
 
   include-commits:
-    description: Include searching for work items in commits found within the PR or release. If a branch, tag or sha is used instead, will look within commits even if this variable is set to false
+    description: |
+      Include searching for work items in commits found within the PR or release. 
+      If a branch, tag or sha is used instead, will look within commits even if this variable is set to false. 
+      For PR commits, will pull in max 250.
     required: false
     default: 'false'
 

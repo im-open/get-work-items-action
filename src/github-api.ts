@@ -159,34 +159,6 @@ export async function getPullRequestFromSha(
   }
 }
 
-// https://docs.github.com/en/rest/pulls/pulls#list-pull-requests
-// export async function getLatestMergedPR(
-//   octokit: Octokit,
-//   baseBranch: string
-// ): Promise<PullRequest | null> {
-//   if (!baseBranch.trim()) throw new TypeError('Missing base branch');
-//   try {
-//     const iterator = octokit.paginate.iterator(octokit.rest.pulls.list, {
-//       ...context.repo,
-//       state: 'closed',
-//       base: baseBranch,
-//       per_page: 5
-//     });
-//
-//     for await (const { data } of iterator) {
-//       for (const pullRequest of data) {
-//         if (pullRequest.merged_at) return pullRequest as PullRequest;
-//       }
-//     }
-//
-//     return null;
-//   } catch (e) {
-//     throw new Error(
-//       `Retrieving merged pull requests for branch [${baseBranch}] failed with the following error: ${e}`
-//     );
-//   }
-// }
-
 // https://octokit.github.io/rest.js/#git-get-commit
 export async function hasCommit(octokit: Octokit, sha: string): Promise<boolean> {
   if (!sha) throw new TypeError('Missing sha');
@@ -209,17 +181,23 @@ export async function hasCommit(octokit: Octokit, sha: string): Promise<boolean>
 export async function getPRCommits(octokit: Octokit, pullNumber: number): Promise<ICommit[]> {
   if (!pullNumber) throw new TypeError('Missing pull number');
 
+  const commits: ICommit[] = [];
+
   try {
-    // If need to pull more than 100, use pagination
+    // If need to pull more than 250, use pagination with listCommits endpoint instead
     // https://github.com/octokit/octokit.js#pagination
-    const { data: commits } = await octokit.rest.pulls.listCommits({
-      // TODO: pagination
+    const iterator = octokit.paginate.iterator(octokit.rest.pulls.listCommits, {
       ...context.repo,
-      pull_number: pullNumber,
-      per_page: 100
+      pull_number: pullNumber
     });
 
-    return commits.map(({ commit, sha }) => ({ message: commit.message, sha }));
+    for await (const { data } of iterator) {
+      for (const { commit, sha } of data) {
+        commits.push({ message: commit.message, sha });
+      }
+    }
+
+    return commits;
   } catch (e) {
     if ((e as RequestError).status === 404) {
       core.debug(`No commits found within PR [${pullNumber}]`);
@@ -241,19 +219,22 @@ export async function getCommits(
   if (!baseLog) throw new TypeError('Missing base log');
 
   const basehead = `${baseLog}...${headLog}`;
-  try {
-    const {
-      commits
-    } = // TODO: pagination
-      (
-        await octokit.rest.repos.compareCommitsWithBasehead({
-          ...context.repo,
-          basehead,
-          per_page: 30
-        })
-      ).data;
+  const commits: ICommit[] = [];
 
-    return commits.map(({ commit, sha }) => ({ message: commit.message, sha }));
+  try {
+    // https://github.com/octokit/octokit.js#pagination
+    const iterator = octokit.paginate.iterator(octokit.rest.repos.compareCommitsWithBasehead, {
+      ...context.repo,
+      basehead
+    });
+
+    for await (const { data } of iterator) {
+      for (const { commit, sha } of data.commits) {
+        commits.push({ message: commit.message, sha });
+      }
+    }
+
+    return commits;
   } catch (e) {
     if ((e as RequestError).status === 404) {
       console.warn(`No commits found with basehead [${basehead}]`);

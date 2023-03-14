@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get work items from passed in context
-        uses: im-open/get-work-items@v1
+        uses: im-open/get-work-items@v2
         with:
           context: 'WE-1234: PR Title Example'
           create-env-variable: true
@@ -95,7 +95,7 @@ jobs:
         outputs.resolved = '["WE-1234"]'
 
       - name: Get work items from PR or Release
-        uses: im-open/get-work-items@latest
+        uses: im-open/get-work-items@v2
         # Don't have to include anything else unless you plan on including commits
         # If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
 ```
