@@ -1,7 +1,7 @@
 import { PullRequest } from '@octokit/webhooks-definitions/schema';
 import * as core from '@actions/core';
 import { context, getOctokit } from '@actions/github';
-import { IContext, isPullRequest } from './globals';
+import { Context, ContextValue, isPullRequest } from './globals';
 import {
   getCommits,
   getPRCommits,
@@ -41,10 +41,10 @@ function reduceCommits(commits: ICommit[]) {
 async function getContextsFromPullRequest(
   pullRequest: PullRequest,
   octokit?: Octokit
-): Promise<IContext[]> {
+): Promise<Context[]> {
   if (!pullRequest) throw new TypeError('Missing pull request payload');
 
-  const contexts: IContext[] = [];
+  const contexts: Context[] = [];
 
   // https://docs.github.com/en/webhooks-and-events/webhooks/webhook-events-and-payloads#pull_request
   const { title, body, number, commits: commitCount } = pullRequest;
@@ -55,7 +55,7 @@ async function getContextsFromPullRequest(
     );
 
     // Order is important. Title is top priority
-    contexts.push(title);
+    contexts.push({ value: title, useResolver: false });
     contexts.push(body);
   }
   core.debug(`PR #${number} commit count [${commitCount}]`);
@@ -70,7 +70,38 @@ async function getContextsFromPullRequest(
   return [...contexts, ...reduceCommits(commits)];
 }
 
-async function getContextFromCommits(octokit: Octokit, reference: GitReference) {
+async function getContextsFromRelease(
+  octokit: Octokit,
+  reference: GitReference
+): Promise<Context[]> {
+  const contexts: Context[] = [];
+
+  if (reference.type !== ReferenceType.tag) {
+    throw new TypeError(`Reference must be a tag`);
+  }
+
+  const release = await getRelease(octokit, reference);
+  if (!release) {
+    console.warn(`Tag [${reference.value}] does not have an associated release!`);
+    return [];
+  }
+  console.info("Tag is also release! Including release's title and body.");
+
+  if (release.isDraft || release.isPreRelease) {
+    core.warning(
+      `Release ${reference.short} is draft [${release.isDraft}] or pre-release [${release.isPreRelease}]`
+    );
+  }
+
+  contexts.push({ value: release.name, useResolver: false });
+  contexts.push(release.body);
+  return contexts;
+}
+
+async function getContextFromCommits(
+  octokit: Octokit,
+  reference: GitReference
+): Promise<ContextValue[]> {
   let baseReference = GitReference.parse(baseReferenceInput);
 
   if (!fallbackToLatest && !fallbackToLatestIfDefault && !failOnUnknownReferenceType) {
@@ -122,38 +153,10 @@ async function getContextFromCommits(octokit: Octokit, reference: GitReference) 
   return reduceCommits(commits);
 }
 
-async function getContextsFromRelease(
-  octokit: Octokit,
-  reference: GitReference
-): Promise<IContext[]> {
-  const contexts: IContext[] = [];
-
-  if (reference.type !== ReferenceType.tag) {
-    throw new TypeError(`Reference must be a tag`);
-  }
-
-  const release = await getRelease(octokit, reference);
-  if (!release) {
-    console.warn(`Tag [${reference.value}] does not have an associated release!`);
-    return [];
-  }
-  console.info("Tag is also release! Including release's title and body.");
-
-  if (release.isDraft || release.isPreRelease) {
-    core.warning(
-      `Release ${reference.short} is draft [${release.isDraft}] or pre-release [${release.isPreRelease}]`
-    );
-  }
-
-  contexts.push(release.name);
-  contexts.push(release.body);
-  return contexts;
-}
-
 async function getContextsFromReference(
   octokit: Octokit,
   reference: GitReference
-): Promise<IContext[]> {
+): Promise<Context[]> {
   if (reference instanceof PullRequestReference) {
     const pullRequest = await getPullRequest(octokit, reference.pullNumber);
     return await getContextsFromPullRequest(pullRequest as NonNullable<PullRequest>, octokit);
@@ -179,8 +182,8 @@ export async function getAllContexts(
   referenceRaw?: string,
   canOverrideConstraints?: boolean,
   token?: string
-): Promise<IContext[]> {
-  const contexts: string[][] = [];
+): Promise<Context[]> {
+  const contexts: Context[][] = [];
 
   if (!includePRContexts && !includeCommits && !referenceRaw && !includeReleaseContexts) return [];
 

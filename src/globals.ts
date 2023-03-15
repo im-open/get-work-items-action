@@ -1,6 +1,13 @@
 import { context } from '@actions/github';
 
-export type IContext = string;
+export type ContextValue = string;
+export interface IContextResolver {
+  value: ContextValue;
+  useResolver: boolean;
+}
+
+export type Context = IContextResolver | ContextValue;
+
 export type WorkItem = string;
 
 export class PossibleError extends Error {
@@ -9,7 +16,6 @@ export class PossibleError extends Error {
   }
 }
 
-export const DEFAULT_WORK_ITEM_PATTERN = /\b[a-zA-Z]+-\d+\b/gi;
 export const ENV_VAR_WORK_ITEM_NAME = 'PRIMARY_WORK_ITEM';
 
 export const REFS_HEADS = `refs/heads/`;

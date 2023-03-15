@@ -54,6 +54,7 @@ jobs:
           include-pr: false
           include-release: false
           include-commits: false
+          only-resolved: false
           context: This is a test with ENIFP-1234, to see if it finds the work
             item and removes its duplicates ENIFP-1234.
           create-env-variable: true
@@ -80,8 +81,8 @@ jobs:
           include-commits: false
           create-env-variable: true
           context: |
-            This is a test with ENIFP-1234, to see if it finds the work 
-            item and removes its duplicates ENIFP-1234.
+            This is a test with resolved ENIFP-1234, to see if it finds the work 
+            item and removes its duplicates closes ENIFP-1234.
 
       - name: Should output work item to env. vars - Assert
         if: >-
@@ -100,6 +101,7 @@ jobs:
           include-pr: false
           include-release: false
           include-commits: false
+          only-resolved: false
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
             item and removes its duplicates ENIFP-1234.
@@ -126,6 +128,7 @@ jobs:
           include-pr: false
           include-release: false
           include-commits: false
+          only-resolved: false
           list-delimiter: ','
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
@@ -155,6 +158,7 @@ jobs:
           include-pr: false
           include-release: false
           include-commits: false
+          only-resolved: false
           fail-on-missing: true
           context: No work items
 
@@ -270,6 +274,7 @@ jobs:
           override-constraints: true
           include-commits: true
           only-release: false
+          only-resolved: false
           reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -295,6 +300,7 @@ jobs:
           include-pr: false
           include-release: false
           include-commits: true
+          only-resolved: false
           reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
 

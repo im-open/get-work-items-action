@@ -78,7 +78,7 @@ export async function resolveLatestReleaseReference(
   octokit: Octokit,
   reference: GitReference,
   fallbackToLatest: boolean,
-  defaultBranch?: string // TODO: change to defaultReference?
+  defaultBranch?: string
 ): Promise<GitReference> {
   const latestReleaseReference = await getLatestReleaseReference(octokit);
   if (!latestReleaseReference) {

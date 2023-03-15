@@ -48,6 +48,25 @@ inputs:
     required: false
     default: 'false'
 
+  only-resolved:
+    description: Filter work items by those prefixed with a resolved keyword
+    required: false
+    default: 'true'
+
+  resolve-prefixes:
+    description: Prefixes indicating resolved work items
+    required: false
+    default: |
+      close
+      closes
+      closed
+      fix
+      fixes
+      fixed
+      resolve
+      resolves
+      resolved
+
   reference:
     description: Release, tag, branch or sha to search for work items. Defaults to the current workflow's context.
     required: false
@@ -75,11 +94,6 @@ inputs:
     description: If base reference and default branch have the same head sha, fallback to latest-published when unable to identify a merged PR from the reference or workflow context
     required: false
     default: 'true'
-
-  #  only-resolved:
-  #    description: Only return in 'result' output the resolved work items
-  #    required: false
-  #    default: 'false'
 
   fail-on-missing:
     description: Fail if no work items are found

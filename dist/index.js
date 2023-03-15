@@ -2279,7 +2279,7 @@ var require_context = __commonJS({
     exports.Context = void 0;
     var fs_1 = require("fs");
     var os_1 = require("os");
-    var Context = class {
+    var Context2 = class {
       /**
        * Hydrate the context from the environment
        */
@@ -2325,7 +2325,7 @@ var require_context = __commonJS({
         throw new Error("context.repo requires a GITHUB_REPOSITORY environment variable like 'owner/repo'");
       }
     };
-    exports.Context = Context;
+    exports.Context = Context2;
   }
 });
 
@@ -7616,12 +7616,12 @@ var require_utils4 = __commonJS({
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getOctokitOptions = exports.GitHub = exports.defaults = exports.context = void 0;
-    var Context = __importStar(require_context());
+    var Context2 = __importStar(require_context());
     var Utils = __importStar(require_utils2());
     var core_1 = require_dist_node8();
     var plugin_rest_endpoint_methods_1 = require_dist_node9();
     var plugin_paginate_rest_1 = require_dist_node10();
-    exports.context = new Context.Context();
+    exports.context = new Context2.Context();
     var baseUrl = Utils.getApiBaseUrl();
     exports.defaults = {
       baseUrl,
@@ -7676,9 +7676,9 @@ var require_github = __commonJS({
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getOctokit = exports.context = void 0;
-    var Context = __importStar(require_context());
+    var Context2 = __importStar(require_context());
     var utils_1 = require_utils4();
-    exports.context = new Context.Context();
+    exports.context = new Context2.Context();
     function getOctokit2(token2, options, ...additionalPlugins) {
       const GitHubWithPlugins = utils_1.GitHub.plugin(...additionalPlugins);
       return new GitHubWithPlugins(utils_1.getOctokitOptions(token2, options));
@@ -7697,7 +7697,6 @@ var PossibleError = class extends Error {
     super(message);
   }
 };
-var DEFAULT_WORK_ITEM_PATTERN = /\b[a-zA-Z]+-\d+\b/gi;
 var ENV_VAR_WORK_ITEM_NAME = "PRIMARY_WORK_ITEM";
 var REFS_HEADS = `refs/heads/`;
 var REFS_TAGS = `refs/tags/`;
@@ -7708,25 +7707,41 @@ var isPullRequest = import_github.context.eventName === "pull_request" || import
 
 // src/identify.ts
 var core = __toESM(require_core());
-function identifyWorkItems(context5, patterns) {
-  if (!patterns)
+var RESOLVER_SEPARATORS = [":", "=", "->"];
+function identifyWorkItemsInContext(context5, expressions) {
+  if (!expressions)
     throw new TypeError("Missing pattern");
-  const matches = patterns.reduce(
-    (accumulator, pattern) => {
-      var _a;
-      return [...accumulator, ...(_a = context5 == null ? void 0 : context5.matchAll(pattern)) != null ? _a : []];
-    },
-    []
-  );
-  if (matches.length) {
-    core.debug(`Detailed matches: ${JSON.stringify(matches, void 0, 2)}`);
-  }
-  return matches.flat().filter((workItem) => workItem);
+  const matches = expressions.reduce((accumulator, expression) => {
+    var _a, _b;
+    for (const match of (_a = context5 == null ? void 0 : context5.matchAll(expression)) != null ? _a : []) {
+      const { item } = (_b = match.groups) != null ? _b : {};
+      core.debug(`Work item matches: ${JSON.stringify(match, void 0)}`);
+      accumulator.push(item);
+    }
+    return accumulator;
+  }, []);
+  return matches.filter((workItem) => workItem);
 }
-function getWorkItems(contexts, patterns) {
-  const identifiedWorkItems = contexts.flatMap((context5) => identifyWorkItems(context5, patterns));
-  if (identifiedWorkItems.length < 2)
-    return identifiedWorkItems;
+function identifyWorkItemsInAllContexts(contexts, patterns, resolverPrefixes = []) {
+  const nonResolverExpressions = patterns.map((pattern) => new RegExp(`(?<item>${pattern})`, "gi"));
+  const resolverExpressionPattern = resolverPrefixes.length ? String.raw`\b(?:${resolverPrefixes.join("|")})\b {0,3}?(?:${RESOLVER_SEPARATORS.join(
+    "|"
+  )})? {0,3}?` : void 0;
+  const resolverExpressions = resolverExpressionPattern ? patterns.map((pattern) => new RegExp(`${resolverExpressionPattern}(?<item>${pattern})`, "gi")) : [];
+  core.debug(
+    `Computed expressions identifying work items:
+${(resolverPrefixes.length ? resolverExpressions : nonResolverExpressions).join("\n")}`
+  );
+  const identifiedWorkItems = contexts.flatMap((context5) => {
+    const { value, useResolver } = typeof context5 === "string" ? {
+      value: context5,
+      useResolver: true
+    } : context5;
+    return identifyWorkItemsInContext(
+      value,
+      useResolver && resolverExpressions.length ? resolverExpressions : nonResolverExpressions
+    );
+  });
   return identifiedWorkItems.filter(Boolean).map((x) => x.trim().toUpperCase()).filter((workItem, index, array) => workItem && array.indexOf(workItem) === index);
 }
 
@@ -8243,7 +8258,7 @@ function getContextsFromPullRequest(pullRequest, octokit) {
       console.info(
         `Including context within PR #${(_a = import_github3.context.payload.pull_request) == null ? void 0 : _a.number} [${title}] title and description`
       );
-      contexts.push(title);
+      contexts.push({ value: title, useResolver: false });
       contexts.push(body);
     }
     core4.debug(`PR #${number} commit count [${commitCount}]`);
@@ -8255,6 +8270,28 @@ function getContextsFromPullRequest(pullRequest, octokit) {
 ${commits.map((x) => x.sha).join(", ")}`
     );
     return [...contexts, ...reduceCommits(commits)];
+  });
+}
+function getContextsFromRelease(octokit, reference) {
+  return __async(this, null, function* () {
+    const contexts = [];
+    if (reference.type !== "tag" /* tag */) {
+      throw new TypeError(`Reference must be a tag`);
+    }
+    const release = yield getRelease(octokit, reference);
+    if (!release) {
+      console.warn(`Tag [${reference.value}] does not have an associated release!`);
+      return [];
+    }
+    console.info("Tag is also release! Including release's title and body.");
+    if (release.isDraft || release.isPreRelease) {
+      core4.warning(
+        `Release ${reference.short} is draft [${release.isDraft}] or pre-release [${release.isPreRelease}]`
+      );
+    }
+    contexts.push({ value: release.name, useResolver: false });
+    contexts.push(release.body);
+    return contexts;
   });
 }
 function getContextFromCommits(octokit, reference) {
@@ -8299,28 +8336,6 @@ function getContextFromCommits(octokit, reference) {
 ${commits.map((x) => x.sha).join(", ")}`
     );
     return reduceCommits(commits);
-  });
-}
-function getContextsFromRelease(octokit, reference) {
-  return __async(this, null, function* () {
-    const contexts = [];
-    if (reference.type !== "tag" /* tag */) {
-      throw new TypeError(`Reference must be a tag`);
-    }
-    const release = yield getRelease(octokit, reference);
-    if (!release) {
-      console.warn(`Tag [${reference.value}] does not have an associated release!`);
-      return [];
-    }
-    console.info("Tag is also release! Including release's title and body.");
-    if (release.isDraft || release.isPreRelease) {
-      core4.warning(
-        `Release ${reference.short} is draft [${release.isDraft}] or pre-release [${release.isPreRelease}]`
-      );
-    }
-    contexts.push(release.name);
-    contexts.push(release.body);
-    return contexts;
   });
 }
 function getContextsFromReference(octokit, reference) {
@@ -8381,10 +8396,12 @@ var token = core5.getInput("github-token");
 if (token)
   core5.setSecret(token);
 var contextInput = core5.getInput("context");
-var patternsInput = core5.getMultilineInput("pattern", { trimWhitespace: true });
-var listDelimiter = core5.getInput("list-delimiter");
 var referenceInput = core5.getInput("reference");
 var fallBackToWorkflowContext = core5.getBooleanInput("fallback-to-workflow-context");
+var patternsInput = core5.getMultilineInput("patterns", { trimWhitespace: true });
+var resolverPrefixInputs = core5.getMultilineInput("resolve-prefixes", { trimWhitespace: true });
+var filterByResolvedKeyword = core5.getBooleanInput("only-resolved");
+var listDelimiter = core5.getInput("list-delimiter");
 var canOverrideConstraints = core5.getBooleanInput("override-constraints");
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
@@ -8409,8 +8426,16 @@ function run() {
       );
       return;
     }
-    const patterns = patternsInput.length ? patternsInput.map((pattern) => new RegExp(pattern, "gi")) : [DEFAULT_WORK_ITEM_PATTERN];
-    console.info(`Using patterns [${patterns.join(", ")}] to find work items`);
+    const patterns = patternsInput.filter((pattern) => pattern == null ? void 0 : pattern.trim());
+    if (!patterns.length) {
+      core5.setFailed("Missing pattern to match work items against");
+      return;
+    }
+    const resolverPrefixes = filterByResolvedKeyword ? resolverPrefixInputs.filter((prefix) => prefix == null ? void 0 : prefix.trim()) : [];
+    if (filterByResolvedKeyword && !resolverPrefixes.length) {
+      core5.setFailed("No keywords specified in the input 'resolve-prefixes'");
+      return;
+    }
     const reference = referenceInput || (fallBackToWorkflowContext ? import_github4.context.ref : void 0);
     const contexts = [
       ...[contextInput],
@@ -8419,10 +8444,18 @@ function run() {
     if (!contexts.length) {
       throw new PossibleError("No contexts in which to search for work items!");
     }
-    core5.debug(`Context details: 
-${contexts.join("\n--------------\n")}
-------- end --------`);
-    const workItems = getWorkItems(contexts, patterns);
+    core5.debug(
+      `Context details: 
+${contexts.map((context5) => typeof context5 === "string" ? context5 : context5.value).join("\n--------------\n")}
+------- end --------`
+    );
+    console.info(`Find work items by patterns:
+${patterns.join("\n")}
+`);
+    if (resolverPrefixes.length) {
+      console.info(`Using keyword prefixes to indicate resolution [${resolverPrefixes.join(", ")}]`);
+    }
+    const workItems = identifyWorkItemsInAllContexts(contexts, patterns, resolverPrefixes);
     const pullRequestOverrideLabels = getPullRequestOverrideLabels();
     const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
     if (!workItems.length && failOnMissing && hasOverrideMissingLabels) {

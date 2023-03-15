@@ -1,11 +1,6 @@
 import * as core from '@actions/core';
-import {
-  DEFAULT_WORK_ITEM_PATTERN,
-  ENV_VAR_WORK_ITEM_NAME,
-  isPullRequest,
-  PossibleError
-} from './globals';
-import getWorkItems from './identify';
+import { ENV_VAR_WORK_ITEM_NAME, isPullRequest, PossibleError } from './globals';
+import identifyWorkItemsInAllContexts from './identify';
 import { getAllContexts } from './contexts';
 import { context } from '@actions/github';
 
@@ -17,16 +12,18 @@ const token = core.getInput('github-token');
 if (token) core.setSecret(token);
 
 const contextInput = core.getInput('context');
-const patternsInput = core.getMultilineInput('pattern', { trimWhitespace: true });
-const listDelimiter = core.getInput('list-delimiter');
 const referenceInput = core.getInput('reference');
 const fallBackToWorkflowContext = core.getBooleanInput('fallback-to-workflow-context');
 
-// TODO: don't fail on missing if PR has certain labels
+const patternsInput = core.getMultilineInput('patterns', { trimWhitespace: true });
+const resolverPrefixInputs = core.getMultilineInput('resolve-prefixes', { trimWhitespace: true });
+const filterByResolvedKeyword = core.getBooleanInput('only-resolved');
+const listDelimiter = core.getInput('list-delimiter');
 
 const canOverrideConstraints = core.getBooleanInput('override-constraints');
 const failOnError = core.getBooleanInput('fail-on-error');
 const failOnMissing = core.getBooleanInput('fail-on-missing');
+
 const overrideMissingWorkItemLabelInputs = core
   .getMultilineInput('fail-on-missing-except-for-labels', { trimWhitespace: true })
   .map(label => label.toLowerCase());
@@ -59,10 +56,20 @@ async function run() {
     return;
   }
 
-  const patterns = patternsInput.length
-    ? patternsInput.map(pattern => new RegExp(pattern, 'gi'))
-    : [DEFAULT_WORK_ITEM_PATTERN];
-  console.info(`Using patterns [${patterns.join(', ')}] to find work items`);
+  const patterns = patternsInput.filter(pattern => pattern?.trim());
+  if (!patterns.length) {
+    core.setFailed('Missing pattern to match work items against');
+    return;
+  }
+
+  const resolverPrefixes = filterByResolvedKeyword
+    ? resolverPrefixInputs.filter(prefix => prefix?.trim())
+    : [];
+
+  if (filterByResolvedKeyword && !resolverPrefixes.length) {
+    core.setFailed("No keywords specified in the input 'resolve-prefixes'");
+    return;
+  }
 
   const reference = referenceInput || (fallBackToWorkflowContext ? context.ref : undefined);
   const contexts = [
@@ -74,8 +81,18 @@ async function run() {
     throw new PossibleError('No contexts in which to search for work items!');
   }
 
-  core.debug(`Context details: \n${contexts.join('\n--------------\n')}\n------- end --------`);
-  const workItems = getWorkItems(contexts, patterns);
+  core.debug(
+    `Context details: \n${contexts
+      .map(context => (typeof context === 'string' ? context : context.value))
+      .join('\n--------------\n')}\n------- end --------`
+  );
+  console.info(`Find work items by patterns:\n${patterns.join('\n')}\n`);
+
+  if (resolverPrefixes.length) {
+    console.info(`Using keyword prefixes to indicate resolution [${resolverPrefixes.join(', ')}]`);
+  }
+
+  const workItems = identifyWorkItemsInAllContexts(contexts, patterns, resolverPrefixes);
 
   const pullRequestOverrideLabels = getPullRequestOverrideLabels();
   const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
@@ -102,8 +119,6 @@ async function run() {
     return;
   }
 
-  // const resolvedWorkItems = [];
-
   const primaryWorkItem = workItems[0];
   core.setOutput('primary', primaryWorkItem);
   core.info(`Set output var: primary = ${primaryWorkItem}`);
@@ -117,8 +132,6 @@ async function run() {
     core.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
     core.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
   }
-
-  // TODO: output resolved base
 }
 
 run().catch((error: Error) => {

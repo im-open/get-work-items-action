@@ -3,18 +3,18 @@ import { context } from '@actions/github';
 import { RequestError } from '@octokit/types';
 import { GitHub } from '@actions/github/lib/utils';
 import { PullRequest } from '@octokit/webhooks-definitions/schema';
-import { IContext, REFS_TAGS, repoFullName } from './globals';
+import { ContextValue, REFS_TAGS, repoFullName } from './globals';
 import GitReference from './Reference';
 
 export type Octokit = InstanceType<typeof GitHub>;
 export interface ICommit {
-  message: IContext;
+  message: ContextValue;
   sha: string;
 }
 
 export interface IRelease {
-  body: IContext;
-  name: IContext;
+  body: ContextValue;
+  name: ContextValue;
   isDraft: boolean;
   isPreRelease: boolean;
 }

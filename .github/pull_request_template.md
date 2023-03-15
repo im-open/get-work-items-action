@@ -4,4 +4,5 @@
 
 ### Don't remove
 
-Include work item for tests to pass. FAKE-1234.
+Include work item for tests to pass.
+resolve -> FAKE-1234

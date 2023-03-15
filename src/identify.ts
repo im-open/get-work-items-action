@@ -1,24 +1,66 @@
 import * as core from '@actions/core';
-import { IContext, WorkItem } from './globals';
+import { Context, ContextValue, WorkItem } from './globals';
 
-function identifyWorkItems(context: IContext, patterns: RegExp[]): WorkItem[] {
-  if (!patterns) throw new TypeError('Missing pattern');
+const RESOLVER_SEPARATORS = [':', '=', '->'];
 
-  const matches = patterns.reduce<RegExpMatchArray[]>(
-    (accumulator, pattern) => [...accumulator, ...(context?.matchAll(pattern) ?? [])],
-    []
-  );
+function identifyWorkItemsInContext(context: ContextValue, expressions: RegExp[]): WorkItem[] {
+  if (!expressions) throw new TypeError('Missing pattern');
 
-  if (matches.length) {
-    core.debug(`Detailed matches: ${JSON.stringify(matches, undefined, 2)}`);
-  }
+  // Utilize groups to accommodate for different expression structures
+  const matches = expressions.reduce<WorkItem[]>((accumulator, expression) => {
+    for (const match of context?.matchAll(expression) ?? []) {
+      const { item } = match.groups ?? {};
+      core.debug(`Work item matches: ${JSON.stringify(match, undefined)}`);
+      accumulator.push(item);
+    }
+    return accumulator;
+  }, []);
 
-  return matches.flat().filter(workItem => workItem);
+  return matches.filter(workItem => workItem);
 }
 
-export default function getWorkItems(contexts: WorkItem[], patterns: RegExp[]): IContext[] {
-  const identifiedWorkItems = contexts.flatMap(context => identifyWorkItems(context, patterns));
-  if (identifiedWorkItems.length < 2) return identifiedWorkItems;
+export default function identifyWorkItemsInAllContexts(
+  contexts: Context[],
+  patterns: string[],
+  resolverPrefixes: string[] = []
+): WorkItem[] {
+  const nonResolverExpressions = patterns.map(pattern => new RegExp(`(?<item>${pattern})`, 'gi'));
+
+  // Join together resolver prefixes, wrapped by 0 or 3 max spaces
+  const resolverExpressionPattern = resolverPrefixes.length
+    ? String.raw`\b(?:${resolverPrefixes.join('|')})\b {0,3}?(?:${RESOLVER_SEPARATORS.join(
+        '|'
+      )})? {0,3}?`
+    : undefined;
+
+  // Example expression:
+  // \b{resolverPrefixes}\b {separators} {workItem}
+  // \b(?:resolve|close)\b ?(:|=)? ?(\b[a-zA-Z]+-\d+\b)
+  const resolverExpressions = resolverExpressionPattern
+    ? patterns.map(pattern => new RegExp(`${resolverExpressionPattern}(?<item>${pattern})`, 'gi'))
+    : [];
+
+  core.debug(
+    `Computed expressions identifying work items:\n${(resolverPrefixes.length
+      ? resolverExpressions
+      : nonResolverExpressions
+    ).join('\n')}`
+  );
+
+  const identifiedWorkItems = contexts.flatMap(context => {
+    const { value, useResolver } =
+      typeof context === 'string'
+        ? {
+            value: context,
+            useResolver: true
+          }
+        : context;
+
+    return identifyWorkItemsInContext(
+      value,
+      useResolver && resolverExpressions.length ? resolverExpressions : nonResolverExpressions
+    );
+  });
 
   return (
     identifiedWorkItems
