@@ -27,7 +27,7 @@ export function parsePullNumberFromShortReference(reference?: string) {
 export default class GitReference {
   readonly raw: string;
   readonly type: ReferenceType;
-  readonly short?: string;
+  readonly short: string;
   readonly ref?: string;
   #sha?: string;
 
@@ -44,12 +44,11 @@ export default class GitReference {
     }
 
     this.type = sanitized ? type : ReferenceType.unknown;
+    this.short = short;
     this.raw = sanitized;
 
     if (type === ReferenceType.sha) {
       this.#sha = sanitized;
-    } else {
-      this.short = short;
     }
 
     const prefix = referenceTypeMapper[type];

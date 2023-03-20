@@ -381,7 +381,7 @@ jobs:
         if: >-
           ${{ 
             (steps.find-in-sha-commits.outcome == 'success' && steps.find-in-sha-commits.outputs.primary == '')
-            || steps.find-in-sha-commits.outcome != 'failure'
+            || (steps.find-in-sha-commits.outcome == 'failure' && steps.find-in-sha-commits.outputs.primary != '')
           }}
         run: exit 1
         # TODO: not asserting on the contains expressions

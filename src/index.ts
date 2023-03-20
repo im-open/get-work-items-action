@@ -28,7 +28,6 @@ const overrideMissingWorkItemLabelInputs = core
   .getMultilineInput('fail-on-missing-except-for-labels', { trimWhitespace: true })
   .map(label => label.toLowerCase());
 
-// const onlyResolvedWorkItems = core.getBooleanInput('only-resolved');
 const createEnvVariable = core.getBooleanInput('create-env-variable');
 
 // ------------
