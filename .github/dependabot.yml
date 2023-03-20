@@ -1,11 +1,22 @@
 version: 2
 updates:
-  - package-ecosystem: "npm"
-    directory: "/"
+  - package-ecosystem: 'github-actions'
+    directory: '/'
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:00"
-    pull-request-branch-name:
-      separator: "-"
-    registries: "*"
+      interval: 'monthly'
+      day: 'monday'
+      # Check for updates at 2am MST
+      time: '09:00'
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-minor']
+
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'monthly'
+      time: '09:00'
+    registries: '*'
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-patch']

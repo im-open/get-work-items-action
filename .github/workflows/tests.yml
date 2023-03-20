@@ -3,14 +3,12 @@ on:
   pull_request:
     paths:
       - '.github/workflows/tests.yml'
-      - 'dist/**'
-      - '/src/*.test.js'
+      - '/src/**'
       - 'action.yml'
       - 'package-lock.json'
       - 'package.json'
 
   workflow_dispatch:
-  workflow_call:
 
 concurrency:
   # https://docs.github.com/en/actions/using-jobs/using-concurrency#example-using-a-fallback-value
@@ -35,7 +33,6 @@ jobs:
       - run: npm test
 
   # Caution, tests bleed into each other
-  # Limits the amount of jobs we have to spin up
   integrations:
     strategy:
       fail-fast: false
@@ -47,17 +44,24 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      - name: Should find work item in context provided
+      # Should find work item in context provided
+      # -----------
+
+      - name: Should find work item in context provided - Act
         id: find-in-context
         uses: ./ # Uses an action in the root directory
         with:
+          include-pr: false
+          include-release: false
+          include-commits: false
+          only-resolved: false
           context: This is a test with ENIFP-1234, to see if it finds the work
             item and removes its duplicates ENIFP-1234.
           create-env-variable: true
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-context.outputs) }}"
 
-      - name: Assert
+      - name: Should find work item in context provided - Assert
         if: >-
           ${{ 
             env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
@@ -66,25 +70,38 @@ jobs:
           }}
         run: exit 1
 
-      - name: Should output work item to env. vars
-        uses: ./ # Uses an action in the root directory
+      # Should output work item to env. vars
+      # -----------
+
+      - name: Should output work item to env. vars - Act
+        uses: ./
         with:
+          include-pr: false
+          include-release: false
+          include-commits: false
           create-env-variable: true
           context: |
-            This is a test with ENIFP-1234, to see if it finds the work 
-            item and removes its duplicates ENIFP-1234.
+            This is a test with resolved ENIFP-1234, to see if it finds the work 
+            item and removes its duplicates closes ENIFP-1234.
 
-      - name: Assert
+      - name: Should output work item to env. vars - Assert
         if: >-
           ${{ 
             env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
           }}
         run: exit 1
 
-      - name: Should find multiple work items in context provided
+      # Should output work item to env. vars
+      # -----------
+
+      - name: Should find multiple work items in context provided - Act
         id: find-many-in-context
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
+          include-pr: false
+          include-release: false
+          include-commits: false
+          only-resolved: false
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
             item and removes its duplicates ENIFP-1234.
@@ -93,13 +110,72 @@ jobs:
 
             And WE-132abc should not count.
 
-      - run: echo "Test Output - ${{ toJSON(steps.find-many-in-context.outputs) }}"
-
-      - name: Assert
+      - name: Should find multiple work items in context provided - Assert
         if: >-
           ${{ 
             steps.find-many-in-context.outputs.primary != 'ENIFP-1234'
             && steps.find-many-in-context.outputs.result != '["ENIFP-1234","WE-11111"]'
+          }}
+        run: exit 1
+
+      # Should output work items as delimited list
+      # -----------
+
+      - name: Should output work items as delimited list - Act
+        id: delimited-list
+        uses: ./
+        with:
+          include-pr: false
+          include-release: false
+          include-commits: false
+          only-resolved: false
+          list-delimiter: ','
+          context: |
+            This is a test with ENIFP-1234, to see if it finds the work 
+            item and removes its duplicates ENIFP-1234.
+
+            But then we have another WE-11111.
+
+            And WE-132abc should not count.
+
+      - name: Should output work items as delimited list - Assert
+        if: >-
+          ${{ 
+            steps.delimited-list.outputs.primary != 'ENIFP-1234'
+            && steps.delimited-list.outputs.result != 'ENIFP-1234,WE-11111'
+          }}
+        run: exit 1
+
+      # Should fail on missing override labels
+      # -----------
+
+      - name: Should fail on missing override labels - Act
+        continue-on-error: true
+        id: fail-on-missing
+        uses: ./
+        with:
+          override-constraints: true
+          include-pr: false
+          include-release: false
+          include-commits: false
+          only-resolved: false
+          fail-on-missing: true
+          context: No work items
+
+      - name: Should fail on missing override labels or pass on including override labels - Assert
+        if: >-
+          ${{ 
+            (
+              steps.fail-on-missing.outcome == 'success' &&  
+              !contains(github.event.pull_request.labels.*.name, 'non-production') && 
+              !contains(github.event.pull_request.labels.*.name, 'supporting-production')
+            ) ||
+            (
+            steps.fail-on-missing.outcome == 'failure' && (
+              contains(github.event.pull_request.labels.*.name, 'non-production') || 
+              contains(github.event.pull_request.labels.*.name, 'supporting-production')
+            )
+          )
           }}
         run: exit 1
 
@@ -115,23 +191,45 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      - name: Should find work item in PR description context
+      # Should find work item in PR context
+      # -----------
+
+      - name: Should find work item in PR context - Act
         id: find-in-pr-context
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
-          include-commits: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-context.outputs) }}"
 
-      - name: Assert
+      - name: Should find work item in PR context - Assert
         if: >-
           ${{ 
-            steps.find-in-pr-context.outputs.primary != 'FAKE-1234'
+            steps.find-in-pr-context.outputs.primary == ''
             && contains(fromJSON(steps.find-in-pr-context.outputs.result), 'FAKE-1234')
           }}
         run: exit 1
 
+      # Should find work item in commits, not PR context
+      # -----------
+
+      - name: Should find work item in commits, not PR context  - Act
+        id: find-in-pr-commits
+        uses: ./
+        with:
+          include-pr: false
+          include-commits: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Should find work item in commits, not PR context  - Assert
+        if: >-
+          ${{ 
+            steps.find-in-pr-commits.outputs.primary == ''
+          }}
+        run: exit 1
+
+  # With most of these tests, we cannot assert actual returned values
+  # Rather we just verify that with the different variables passed, the action still runs
   integrations-release:
     strategy:
       fail-fast: false
@@ -143,34 +241,164 @@ jobs:
       - name: Checkout Action
         uses: actions/checkout@v3
 
-      - name: Should find work item in release body
+      # Should find work item in release body
+      # -----------
+
+      - name: Should find work item in release body - Act
         id: find-in-release-body
-        uses: ./ # Uses an action in the root directory
+        uses: ./
         with:
-          include-commits: false
-          release-tag: v1.0.1
+          override-constraints: true
+          fallback-to-workflow-context: false
+          only-release: true
+          reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-release-body.outputs) }}"
 
-      - name: Assert
-        if: steps.find-in-release-body.outputs.primary != 'FAKE-9999'
-        run: exit 1
-
-      - name: Should find work item in release body and commits
-        id: find-in-release-commits
-        uses: ./ # Uses an action in the root directory
-        with:
-          include-commits: true
-          release-tag: v1.0.1
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - run: echo "Test Output - ${{ toJSON(steps.find-in-release-commits.outputs) }}"
-
-      - name: Assert
+      - name: Should find work item in release body - Assert
         if: >-
           ${{ 
-            steps.find-in-release-commits.outputs.primary != 'FAKE-9999'
-            && contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-1234')
+            steps.find-in-release-body.outputs.primary != 'FAKE-9998'
+            && steps.find-in-release-body.outputs.result != 'FAKE-9998'
           }}
+        run: exit 1
+
+      # Should find work item in release body and commits
+      # -----------
+
+      - name: Should find work item in release body and commits - Act
+        id: find-in-release-commits
+        uses: ./
+        with:
+          override-constraints: true
+          include-commits: true
+          only-release: false
+          only-resolved: false
+          reference: v1.0.1
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Should find work item in release body and commits - Assert
+        if: >-
+          ${{ 
+            steps.find-in-release-commits.outputs.primary != 'FAKE-9998'
+            && contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-9999') == false
+            && !contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-9998')
+            && contains(fromJSON(steps.find-in-release-commits.outputs.result), 'FAKE-2222') == false
+          }}
+        run: exit 1
+        # TODO: not asserting on the contains expressions
+
+      # Should find work item in only release commits
+      # -----------
+
+      - name: Should find work item in only release commits  - Act
+        id: find-in-only-commits
+        uses: ./
+        with:
+          override-constraints: true
+          include-pr: false
+          include-release: false
+          include-commits: true
+          only-resolved: false
+          reference: v1.0.1
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Should find work item in PR commits  - Assert
+        if: >-
+          ${{ 
+            contains(fromJSON(steps.find-in-only-commits.outputs.result), 'FAKE-2222') == false
+          }}
+        run: exit 1
+        # TODO: not asserting on the contains expressions
+
+  # With most of these tests, we cannot assert actual returned values
+  # Rather we just verify that with the different variables passed, the action still runs
+  integrations-reference:
+    strategy:
+      fail-fast: false
+      matrix:
+        operating-system: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.operating-system }}
+
+    steps:
+      - name: Checkout Action
+        uses: actions/checkout@v3
+
+      # Should find work item in branch commits or PR context by fully qualified ref
+      # -----------
+      # If a PR, will find the branch but then identify it as a PR and not perform a basehead comparision
+
+      - name: Should find work item in branch commits or PR context by branch short name - Act
+        id: find-in-branch
+        uses: ./
+        with:
+          override-constraints: true
+          reference: ${{ github.ref_name }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+          # Sometimes you need to specify the base reference if no release or default branch is not 'main'
+          base-reference: ${{ github.head.base }}
+
+      - run: echo "Test Output - ${{ toJSON(steps.find-in-branch.outputs) }}"
+
+      - name: Should find work item in branch commits or PR context by branch short name - Assert
+        if: steps.find-in-branch.outputs.primary == ''
+        run: exit 1
+
+      # Should find work items in fully-formed ref in release-PR title and body, or branch-tag commits
+      # -----------
+
+      - name: Should find work items in fully-formed ref in release-PR title and body, or branch-tag commits - Act
+        id: find-in-ref-commits
+        uses: ./
+        with:
+          override-constraints: true
+          reference: ${{ github.ref }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Should find work items in fully-formed ref in release-PR title and body, or branch-tag commits - Assert
+        if: steps.find-in-ref-commits.outputs.primary == ''
+        run: exit 1
+
+      # Should find work items in sha related commits
+      # -----------
+
+      - name: Should find work items in sha related commits - Act
+        continue-on-error: true
+        id: find-in-sha-commits
+        uses: ./
+        with:
+          override-constraints: true
+          include-commits: false
+          base-reference: main
+          fallback-base-reference-if-default: true
+          reference: ${{ github.sha }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # If a PR, should fail because the SHA does not exist yet in main as a merged PR
+      - name: Should find work items in sha related commits or if PR fail - Assert
+        if: >-
+          ${{ 
+            (steps.find-in-sha-commits.outcome == 'success' && steps.find-in-sha-commits.outputs.primary == '')
+            || steps.find-in-sha-commits.outcome != 'failure'
+          }}
+        run: exit 1
+        # TODO: not asserting on the contains expressions
+
+      # Should find work items in latest release when main is compared against itself
+      # -----------
+      # Identifies the latest merged PR by sha
+
+      - name: Should find work items in latest release when main is compared against itself - Act
+        id: find-in-main
+        uses: ./
+        with:
+          override-constraints: true
+          include-commits: false
+          reference: main
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Should find work items in latest release when main is compared against itself - Assert
+        if: steps.find-in-main.outputs.primary == ''
         run: exit 1

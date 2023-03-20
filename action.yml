@@ -1,27 +1,24 @@
 name: Get work items
 author: Brady Clifford
-description: Parses out work items from PR title, description and its branches's comments
-# https://github.com/actions/javascript-action
+description: Parses out work items from PR title, description and its related commits
 
 inputs:
+  github-token:
+    required: false
+    description: Only needed if include-commits is enabled
+
   context:
     description: Identify work items in context instead of the current PR context
     required: false
 
-  pattern:
-    description: Pattern used to identify work items
+  patterns:
+    description: Expressions used to identify work items
     required: true
     default: \b[a-zA-Z]+-\d+\b
 
-  to-delimited-list:
-    description: Set output result to delimited list
-    required: false
-    default: 'false'
-
   list-delimiter:
-    description: Seperate work items with delimiter
+    description: Separate work items with delimiter
     required: false
-    default: ','
 
   create-env-variable:
     description: Create environment variable IDENTIFIED_WORK_ITEM with the primary work item
@@ -29,17 +26,101 @@ inputs:
     default: 'false'
 
   include-commits:
-    description: Include search for work items in commits found within the PR
+    description: |
+      Include searching for work items in commits found within the PR or release. 
+      If a branch, tag or sha is used instead, will look within commits even if this variable is set to false. 
+      For PR commits, will pull in max 250.
     required: false
     default: 'false'
 
-  release-tag:
-    description: Release tag to search for work items
+  include-pr:
+    description: Include pull request's title and body if exists
+    required: false
+    default: 'true'
+
+  include-release:
+    description: Include searching for work items in a tag's release title and body if exists
+    required: false
+    default: 'true'
+
+  only-release:
+    description: Only search for work items in a release if the reference is a tag
+    required: false
+    default: 'false'
+
+  only-resolved:
+    description: Filter work items by those prefixed with a resolved keyword
+    required: false
+    default: 'true'
+
+  resolve-prefixes:
+    description: Prefixes indicating resolved work items
+    required: false
+    default: |
+      close
+      closes
+      closed
+      fix
+      fixes
+      fixed
+      resolve
+      resolves
+      resolved
+
+  reference:
+    description: Release, tag, branch or sha to search for work items. Defaults to the current workflow's context.
     required: false
 
-  github-token:
+  base-reference:
+    description: A release, tag or branch. If unable to identify a merged or open PR, the base branch is required to perform commit lookups
     required: false
-    description: Only needed if include-commits is enabled
+
+  default-branch:
+    description: Default branch to fallback
+    required: false
+    default: main
+
+  fallback-to-workflow-context:
+    description: If reference is empty and not a PR, fallback to workflow's context
+    required: false
+    default: 'true'
+
+  fallback-base-reference:
+    description: If unable to identify a merged PR from reference or workflow context, fallback to latest-published release
+    required: false
+    default: 'false'
+
+  fallback-base-reference-if-default:
+    description: If base reference and default branch have the same head sha, fallback to latest-published when unable to identify a merged PR from the reference or workflow context
+    required: false
+    default: 'true'
+
+  fail-on-missing:
+    description: Fail if no work items are found
+    required: false
+    default: 'false'
+
+  fail-on-missing-except-for-labels:
+    description: When 'fail-on-missing' enabled, ignore when one of these labels are present on the PR
+    required: false
+    default: |
+      supporting-production
+      non-production
+
+  fail-on-error:
+    description: Fail on missing context
+    required: false
+    default: 'true'
+
+  fail-on-unknown-reference:
+    description: Fail if head or base reference is unknown
+    required: false
+    default: 'true'
+
+  override-constraints:
+    description: Mainly used for running specific tests on a PR
+    required: false
+    default: 'false'
 
 runs:
   using: 'node16'

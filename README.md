@@ -1,15 +1,16 @@
-[![CI - Increment Version on Merge](https://github.com/im-enrollment/get-work-items-action/actions/workflows/increment-version-on-merge.yml/badge.svg)](https://github.com/im-enrollment/get-work-items-action/actions/workflows/increment-version-on-merge.yml)
+[![🛠️ Increment Version on Merge](https://github.com/im-open/get-work-items-action/actions/workflows/increment-version-on-merge.yml/badge.svg)](https://github.com/im-open/get-work-items-action/actions/workflows/increment-version-on-merge.yml)
 
 # Get work items
 
 Parses out work items from PR or release title, description and its related commits.
 
+## Prioritization
+
 Prioritizes work items by:
 
-1. PR title
-1. PR description
-1. Release body
-1. Commits are last
+1. PR title & description
+2. Or Release name & Release body
+3. Commits descending
 
 ## Pattern
 
@@ -20,6 +21,27 @@ WE-1234: My Title
 ```
 
 Within the description of the PR, identifies multiple work items.
+
+## Resolved
+
+Work items can be filtered even more by specific keyword prefixes.
+
+If a work item exists in the title of the PR or the name of a release, it is considered resolved by default.
+
+For work items listed in the PR description, release description or in commits, by default they are not marked as resolved.
+You may mark work items as resolved by adding one of the keyword prefixes (similar to [closing a GitHub Issue](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/using-keywords-in-issues-and-pull-requests)):
+
+- close
+- closes
+- closed
+- fix
+- fixes
+- fixed
+- resolve
+- resolves
+- resolved
+
+`resolves TW-1234`
 
 ## Index
 
@@ -34,25 +56,28 @@ Within the description of the PR, identifies multiple work items.
 
 ## Inputs
 
-| Parameter             | Is Required | Default             | Description                                                                                             |
-| --------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------- |
-| `context`             | false       |                     | Identify work items in context input instead of the current PR or release context.                      |
-| `pattern`             | false       | `\b[a-zA-Z]+-\d+\b` | Regular expression used in identifying work items.                                                      |
-| `to-delimited-list`   | false       | `false`             | Set output result to delimited list.                                                                    |
-| `list-delimiter`      | false       | `false`             | Seperate work items with this delimiter.                                                                |
-| `create-env-variable` | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                          |
-| `include-commits`     | false       | `false`             | Include search for work items in commits found within the PR or provided release tag.                                           |
-| `release-tag`         | false       | `false`             | Release tag to search for work items.                                                                   |
-| `github-token`        | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts |
+| Parameter                           | Is Required | Default             | Description                                                                                                                                                                                                         |
+| ----------------------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `context`                           | false       |                     | Identify work items in context input instead of the current PR or release context.                                                                                                                                  |
+| `patterns`                          | false       | `\b[a-zA-Z]+-\d+\b` | Expressions used in identifying work items. ie. EN-1234                                                                                                                                                             |
+| `list-delimiter`                    | false       |                     | Separate work items with this delimiter instead of returning a JSON array.                                                                                                                                          |
+| `include-commits`                   | false       | `false`             | Include searching for work items in commits found within the PR or release. Pulls up to 100 commits.<br/>If a branch, tag or sha is used instead, will look within commits even if this variable is set to `false`. |
+| `reference`                         | false       |                     | Release, tag, branch or sha to search for work items. You can also pass the fully-formed ref from `github.ref` context. If not used, defaults to the current workflows context.                                     |
+| `github-token`                      | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts                                                                                                             |
+| `create-env-variable`               | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                                                                                                                                         |
+| `only-resolved`                     | false       | `true`              | Identify work items that are prefixed with a [resolve keyword](#resolved)                                                                                                                                           |
+| `fail-on-missing-except-for-labels` | false       | `non-production`    | When `fail-on-missing` enabled, ignore when one of these labels are present on the PR.                                                                                                                              |
+| `fail-on-missing`                   | false       | `false`             | Fail if no work items are found                                                                                                                                                                                     |
+| `fail-on-error`                     | false       | `true`              | Fail on missing context                                                                                                                                                                                             |
 
 > If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
 
 ## Outputs
 
-| Output    | Description                            |
-| --------- | -------------------------------------- |
-| `result`  | List of work items ordered by priority |
-| `primary` | Highest prioritized work item          |
+| Output    | Description                                       |
+| --------- | ------------------------------------------------- |
+| `result`  | List of all work items ordered by priority.       |
+| `primary` | Highest [prioritized](#prioritization) work item. |
 
 ## Usage Examples
 
@@ -61,21 +86,25 @@ jobs:
   jobname:
     runs-on: ubuntu-latest
     steps:
-      - name: Get work items from passed in context
-        uses: im-enrollment/get-work-items@v1
+      - name: Get work items from PR
+        uses: im-open/get-work-items@v2
         with:
-          context: 'WE-1234: PR Title Example'
+          # Don't have to include anything else unless you plan on including commits
+          # If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
           create-env-variable: true
+
+        # PR has a title: 'WE-1234: PR Title Example'
+        # PR has a description: 'Resolved WE-2222 but still working on WE-8888'
 
         # Step variables
         env.PRIMARY_WORK_ITEM = 'WE-1234'
-        outputs.primary = 'WE-1234'
-        outputs.result = '["WE-1234"]'
 
-      - name: Get work items from PR or Release
-        uses: im-enrollment/get-work-items@latest
-        # Don't have to include anything else unless you plan on including commits
-        # If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
+        outputs.primary = 'WE-1234'
+        outputs.result = '["WE-1234", "WE-2222"]'
+        # Notice the order and WE-8888 was not identified
+
+        # The result output can also be a delimited list instead of a serialized JSON array.
+        # Convenient when adding work items to a release description
 ```
 
 > See workflow automated test for more examples
@@ -85,7 +114,7 @@ jobs:
 TBD. Reusable workflows that:
 
 1. References this action in transitioning a Jira ticket during a successful deployment.
-1. Verifies a Jira ticket exists and has the correct properties
+2. Verifies a Jira ticket exists and has the correct properties
 
 ## Contributing
 
