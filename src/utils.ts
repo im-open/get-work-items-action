@@ -10,6 +10,15 @@ import {
 import GitReference, { parsePullNumberFromShortReference, PullRequestReference } from './Reference';
 import { PossibleError } from './globals';
 
+async function validatePullRequest(octokit: Octokit, pullNumber: number) {
+  if (!pullNumber) return null;
+  const pullRequest = await getPullRequest(octokit, pullNumber);
+
+  if (!pullRequest) return null;
+
+  return GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(pullRequest.head.sha);
+}
+
 export async function validateReference(
   octokit: Octokit,
   raw?: string | GitReference,
@@ -25,13 +34,25 @@ export async function validateReference(
   console.info(`Attempting to identify reference [${raw}]...`);
   core.debug(`Validating reference ${JSON.stringify(reference, undefined, 2)}`);
 
+  const prReference =
+    reference instanceof PullRequestReference
+      ? await validatePullRequest(octokit, reference.pullNumber)
+      : undefined;
+
+  if (prReference instanceof PullRequestReference) {
+    console.info(
+      `Reference verified as PR #${prReference.pullNumber} with branch [${prReference.short}]!`
+    );
+    return prReference;
+  }
+
   const tagReference =
     reference.isUnknown || reference.isTag
       ? await getTagReference(octokit, reference.short)
       : undefined;
 
-  if (tagReference) {
-    console.info('Reference identified as tag!');
+  if (tagReference?.isTag) {
+    console.info('Reference verified as tag!');
     return tagReference;
   }
 
@@ -42,25 +63,24 @@ export async function validateReference(
       ? await getBranchReference(octokit, reference.short)
       : undefined;
 
-  if (branchReference) {
-    console.info('Reference identified as branch!');
-    return branchReference;
+  const pullNumber =
+    branchReference?.isBranch || reference.isUnknown
+      ? parsePullNumberFromShortReference(reference.short)
+      : undefined;
+  const prReferenceFromBranch = pullNumber
+    ? await validatePullRequest(octokit, pullNumber)
+    : undefined;
+
+  if (prReferenceFromBranch instanceof PullRequestReference) {
+    console.info(
+      `Reference verified as PR #${prReferenceFromBranch.pullNumber} with branch [${prReferenceFromBranch.short}]!`
+    );
+    return prReferenceFromBranch;
   }
 
-  const possiblePullRequest =
-    reference instanceof PullRequestReference || reference.isBranch || reference.isUnknown;
-  const pullNumber = parsePullNumberFromShortReference(reference.short);
-
-  const pullRequest =
-    possiblePullRequest && pullNumber ? await getPullRequest(octokit, pullNumber) : undefined;
-
-  if (pullRequest && pullNumber) {
-    const prReference = GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(
-      pullRequest.head.sha
-    );
-
-    console.info('Reference identified as PR branch!');
-    return prReference;
+  if (branchReference?.isBranch) {
+    console.info('Reference verified as branch!');
+    return branchReference;
   }
 
   console.info('Not identified as branch, attempting lookup as a sha...');
@@ -70,7 +90,7 @@ export async function validateReference(
     return GitReference.Unknown(reference.short);
   }
 
-  console.info('Reference identified as a sha!');
+  console.info('Reference verified as a sha!');
   return GitReference.Sha(reference.short);
 }
 

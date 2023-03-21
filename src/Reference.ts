@@ -149,7 +149,9 @@ export default class GitReference {
 
     if (type === ReferenceType.pr) {
       const pullNumber = parsePullNumberFromShortReference(short);
-      return pullNumber ? GitReference.PullRequest(pullNumber, raw) : GitReference.Unknown(raw);
+      return pullNumber
+        ? GitReference.PullRequest(pullNumber, raw)
+        : new GitReference(ReferenceType.pr, raw);
     }
 
     return type == ReferenceType.unknown ? GitReference.Unknown(raw) : new GitReference(type, raw);
