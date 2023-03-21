@@ -8194,14 +8194,15 @@ function validateReference(octokit, raw, force = false) {
 }
 function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, defaultBranch) {
   return __async(this, null, function* () {
-    const latestReleaseReference = yield getLatestReleaseReference(octokit);
-    if (!latestReleaseReference) {
-      throw new PossibleError(
-        `Unable to resolve latest release. No published release exists on the repo.`
-      );
-    }
+    var _a;
+    const noLatestReleaseError = new PossibleError(
+      "Unable to resolve latest release. No published release exists on the repo. Did you mean to attempt to get latest from release?"
+    );
+    const handleNoLatestRelease = () => {
+      throw noLatestReleaseError;
+    };
     if (fallbackToLatest2) {
-      return latestReleaseReference;
+      return (_a = yield getLatestReleaseReference(octokit)) != null ? _a : handleNoLatestRelease();
     }
     if (reference.isEmptyOrUnknown) {
       throw new TypeError(`Base reference cannot be empty or unknown`);
@@ -8225,6 +8226,10 @@ function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, de
     }
     if (!defaultBranchReference.isSame(reference)) {
       return reference;
+    }
+    const latestReleaseReference = yield getLatestReleaseReference(octokit);
+    if (!latestReleaseReference) {
+      throw noLatestReleaseError;
     }
     core3.warning(
       `Default branch and base branch have the same head sha. Using latest release [${latestReleaseReference.short}]...`
@@ -8296,7 +8301,7 @@ function getContextsFromRelease(octokit, reference) {
 function getContextFromCommits(octokit, reference) {
   return __async(this, null, function* () {
     var _a;
-    let baseReference = GitReference.parse(baseReferenceInput);
+    let baseReference = GitReference.parse(baseReferenceInput || defaultBranchInput);
     if (!fallbackToLatest && !fallbackToLatestIfDefault && !failOnUnknownReferenceType) {
       core4.debug(`Parsed base reference ${JSON.stringify(baseReference, void 0, 2)}`);
     }
@@ -8331,7 +8336,7 @@ function getContextFromCommits(octokit, reference) {
     }
     const commits = yield getCommits(octokit, headLog, baseLog);
     console.info(
-      `Found ${(_a = commits == null ? void 0 : commits.length) != null ? _a : 0} commits in using base log [${baseLog}] and head log[${headLog}]
+      `Found ${(_a = commits == null ? void 0 : commits.length) != null ? _a : 0} commits in using base log [${baseLog}] and head log [${headLog}]
 ${commits.map((x) => x.sha).join(", ")}`
     );
     return reduceCommits(commits);
@@ -8349,8 +8354,6 @@ function getContextsFromReference(octokit, reference) {
       return yield getContextsFromPullRequest(pullRequest, octokit);
     }
     console.info("No associated PR found!");
-    if (!baseReferenceInput)
-      return [];
     console.info("Attempting to include commits using base reference...");
     return yield getContextFromCommits(octokit, reference);
   });

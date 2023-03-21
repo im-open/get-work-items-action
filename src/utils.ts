@@ -80,15 +80,15 @@ export async function resolveLatestReleaseReference(
   fallbackToLatest: boolean,
   defaultBranch?: string
 ): Promise<GitReference> {
-  const latestReleaseReference = await getLatestReleaseReference(octokit);
-  if (!latestReleaseReference) {
-    throw new PossibleError(
-      `Unable to resolve latest release. No published release exists on the repo.`
-    );
-  }
+  const noLatestReleaseError = new PossibleError(
+    'Unable to resolve latest release. No published release exists on the repo. Did you mean to attempt to get latest from release?'
+  );
+  const handleNoLatestRelease = () => {
+    throw noLatestReleaseError;
+  };
 
   if (fallbackToLatest) {
-    return latestReleaseReference;
+    return (await getLatestReleaseReference(octokit)) ?? handleNoLatestRelease();
   }
 
   if (reference.isEmptyOrUnknown) {
@@ -118,6 +118,11 @@ export async function resolveLatestReleaseReference(
 
   if (!defaultBranchReference.isSame(reference)) {
     return reference;
+  }
+
+  const latestReleaseReference = await getLatestReleaseReference(octokit);
+  if (!latestReleaseReference) {
+    throw noLatestReleaseError;
   }
 
   core.warning(

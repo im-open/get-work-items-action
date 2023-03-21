@@ -102,7 +102,7 @@ async function getContextFromCommits(
   octokit: Octokit,
   reference: GitReference
 ): Promise<ContextValue[]> {
-  let baseReference = GitReference.parse(baseReferenceInput);
+  let baseReference = GitReference.parse(baseReferenceInput || defaultBranchInput);
 
   if (!fallbackToLatest && !fallbackToLatestIfDefault && !failOnUnknownReferenceType) {
     core.debug(`Parsed base reference ${JSON.stringify(baseReference, undefined, 2)}`);
@@ -146,7 +146,7 @@ async function getContextFromCommits(
   console.info(
     `Found ${
       commits?.length ?? 0
-    } commits in using base log [${baseLog}] and head log[${headLog}]\n${commits
+    } commits in using base log [${baseLog}] and head log [${headLog}]\n${commits
       .map(x => x.sha)
       .join(', ')}`
   );
@@ -172,8 +172,6 @@ async function getContextsFromReference(
   }
 
   console.info('No associated PR found!');
-  if (!baseReferenceInput) return [];
-
   console.info('Attempting to include commits using base reference...');
   return await getContextFromCommits(octokit, reference);
 }

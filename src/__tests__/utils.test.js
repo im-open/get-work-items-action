@@ -159,7 +159,7 @@ it('Should throw no release exists on main branch', async () => {
   } finally {
     expect(error).toEqual(
       new PossibleError(
-        'Unable to resolve latest release. No published release exists on the repo.'
+        'Unable to resolve latest release. No published release exists on the repo. Did you mean to attempt to get latest from release?'
       )
     );
   }
