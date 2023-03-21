@@ -77,6 +77,7 @@ You may mark work items as resolved by adding one of the keyword prefixes (simil
 
 | Output    | Description                                       |
 | --------- | ------------------------------------------------- |
+| `found`   | `true` or `false` if work items were found        |
 | `result`  | List of all work items ordered by priority.       |
 | `primary` | Highest [prioritized](#prioritization) work item. |
 
@@ -99,6 +100,8 @@ jobs:
 
         # Step variables
         env.PRIMARY_WORK_ITEM = 'WE-1234'
+        env.WORK_ITEM_RESULTS = '["WE-1234", "WE-2222"]'
+        env.WORK_ITEMS_FOUND = 'true'
 
         outputs.primary = 'WE-1234'
         outputs.result = '["WE-1234", "WE-2222"]'

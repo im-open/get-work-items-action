@@ -63,7 +63,10 @@ jobs:
       - name: Should find work item in context provided - Assert
         if: >-
           ${{ 
-            env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
+            env.WORK_ITEMS_FOUND != 'true'
+            && env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
+            && env.WORK_ITEM_RESULTS != '["ENIFP-1234"]'
+            && steps.find-in-context.outputs.found != 'true'
             && steps.find-in-context.outputs.primary != 'ENIFP-1234'
             && steps.find-in-context.outputs.result != '["ENIFP-1234"]'
           }}
@@ -157,6 +160,7 @@ jobs:
           ${{ 
             (
               steps.fail-on-missing.outcome == 'success' &&  
+              steps.fail-on-missing.output.found != 'false' &&
               !contains(github.event.pull_request.labels.*.name, 'non-production') && 
               !contains(github.event.pull_request.labels.*.name, 'supporting-production')
             ) ||

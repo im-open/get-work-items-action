@@ -16,8 +16,6 @@ export class PossibleError extends Error {
   }
 }
 
-export const ENV_VAR_WORK_ITEM_NAME = 'PRIMARY_WORK_ITEM';
-
 export const REFS_HEADS = `refs/heads/`;
 export const REFS_TAGS = `refs/tags/`;
 export const REFS_PULL = `refs/pull/`;

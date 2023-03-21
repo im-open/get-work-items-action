@@ -7698,7 +7698,6 @@ var PossibleError = class extends Error {
     super(message);
   }
 };
-var ENV_VAR_WORK_ITEM_NAME = "PRIMARY_WORK_ITEM";
 var REFS_HEADS = `refs/heads/`;
 var REFS_TAGS = `refs/tags/`;
 var REFS_PULL = `refs/pull/`;
@@ -8429,6 +8428,7 @@ function getPullRequestOverrideLabels() {
   )) != null ? _d : [];
   return pullRequestLabels.filter((label) => overrideMissingWorkItemLabelInputs.includes(label));
 }
+var workItemsFound = false;
 function run() {
   return __async(this, null, function* () {
     const reference = referenceInput || (fallBackToWorkflowContext ? github3.context.ref : void 0);
@@ -8464,38 +8464,40 @@ ${patterns.join("\n")}
       console.info(`Using keyword prefixes to indicate resolution [${resolverPrefixes.join(", ")}]`);
     }
     const workItems = identifyWorkItemsInAllContexts(contexts, patterns, resolverPrefixes);
+    workItemsFound = workItems.length > 0;
     const pullRequestOverrideLabels = getPullRequestOverrideLabels();
     const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
-    if (!workItems.length && failOnMissing && hasOverrideMissingLabels) {
+    if (!workItemsFound && failOnMissing && hasOverrideMissingLabels) {
       console.info(
         `Override labels identified [${pullRequestOverrideLabels.join(
           ", "
         )}]. Will not fail on missing work items...`
       );
     }
-    if (!workItems.length && failOnMissing && !hasOverrideMissingLabels) {
+    if (!workItemsFound && failOnMissing && !hasOverrideMissingLabels) {
       console.warn(
         `No override labels identified. Disable 'fail-on-missing' input or include on the PR an override label [${overrideMissingWorkItemLabelInputs.join(
           ", "
         )}]`
       );
     }
-    if (!workItems.length) {
+    if (!workItemsFound) {
       const message = "No work items found in context!";
       failOnMissing && !hasOverrideMissingLabels ? core5.setFailed(message) : core5.warning(message);
       return;
     }
+    const result = listDelimiter ? workItems.join(listDelimiter) : workItems;
+    core5.setOutput("result", result);
+    core5.notice(`Identified work items: ${Array.isArray(result) ? result.join(", ") : result}`);
     const primaryWorkItem = workItems[0];
     core5.setOutput("primary", primaryWorkItem);
     core5.info(`Set output var: primary = ${primaryWorkItem}`);
-    const result = listDelimiter ? workItems.join(listDelimiter) : workItems;
-    core5.setOutput("result", result);
-    core5.info(`Set output var: result = ${Array.isArray(result) ? result.join(", ") : result}`);
     if (createEnvVariable) {
-      core5.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
-      core5.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
+      core5.exportVariable("PRIMARY_WORK_ITEM", primaryWorkItem);
+      core5.info(`Set env var: PRIMARY_WORK_ITEM = ${primaryWorkItem}`);
+      core5.exportVariable("WORK_ITEM_RESULTS", result);
+      core5.info(`Set env var: WORK_ITEM_RESULTS = ${result}`);
     }
-    core5.notice(`Identified work items: ${result}`);
   });
 }
 run().catch((error) => {
@@ -8504,6 +8506,13 @@ run().catch((error) => {
     return;
   }
   core5.setFailed(error.message);
+}).finally(() => {
+  if (createEnvVariable) {
+    core5.exportVariable("WORK_ITEMS_FOUND", workItemsFound);
+    core5.info(`Set env var: WORK_ITEMS_FOUND = ${workItemsFound}`);
+  }
+  core5.setOutput("found", workItemsFound);
+  core5.info(`Set output var: found = ${workItemsFound}`);
 });
 /*! Bundled license information:
 

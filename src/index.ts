@@ -1,6 +1,6 @@
 import * as core from '@actions/core';
 import * as github from '@actions/github';
-import { ENV_VAR_WORK_ITEM_NAME, isPullRequest, PossibleError } from './globals';
+import { isPullRequest, PossibleError } from './globals';
 import identifyWorkItemsInAllContexts from './identify';
 import { getAllContexts } from './contexts';
 
@@ -40,6 +40,7 @@ function getPullRequestOverrideLabels() {
   return pullRequestLabels.filter(label => overrideMissingWorkItemLabelInputs.includes(label));
 }
 
+let workItemsFound = false;
 async function run() {
   const reference = referenceInput || (fallBackToWorkflowContext ? github.context.ref : undefined);
   if ((!token || !reference) && !contextInput && !isPullRequest) {
@@ -82,11 +83,12 @@ async function run() {
   }
 
   const workItems = identifyWorkItemsInAllContexts(contexts, patterns, resolverPrefixes);
+  workItemsFound = workItems.length > 0;
 
   const pullRequestOverrideLabels = getPullRequestOverrideLabels();
   const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
 
-  if (!workItems.length && failOnMissing && hasOverrideMissingLabels) {
+  if (!workItemsFound && failOnMissing && hasOverrideMissingLabels) {
     console.info(
       `Override labels identified [${pullRequestOverrideLabels.join(
         ', '
@@ -94,7 +96,7 @@ async function run() {
     );
   }
 
-  if (!workItems.length && failOnMissing && !hasOverrideMissingLabels) {
+  if (!workItemsFound && failOnMissing && !hasOverrideMissingLabels) {
     console.warn(
       `No override labels identified. Disable 'fail-on-missing' input or include on the PR an override label [${overrideMissingWorkItemLabelInputs.join(
         ', '
@@ -102,33 +104,42 @@ async function run() {
     );
   }
 
-  if (!workItems.length) {
+  if (!workItemsFound) {
     const message = 'No work items found in context!';
     failOnMissing && !hasOverrideMissingLabels ? core.setFailed(message) : core.warning(message);
     return;
   }
 
+  const result = listDelimiter ? workItems.join(listDelimiter) : workItems;
+  core.setOutput('result', result);
+  core.notice(`Identified work items: ${Array.isArray(result) ? result.join(', ') : result}`);
+
   const primaryWorkItem = workItems[0];
   core.setOutput('primary', primaryWorkItem);
   core.info(`Set output var: primary = ${primaryWorkItem}`);
 
-  const result = listDelimiter ? workItems.join(listDelimiter) : workItems;
-
-  core.setOutput('result', result);
-  core.info(`Set output var: result = ${Array.isArray(result) ? result.join(', ') : result}`);
-
   if (createEnvVariable) {
-    core.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
-    core.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
-  }
+    core.exportVariable('PRIMARY_WORK_ITEM', primaryWorkItem);
+    core.info(`Set env var: PRIMARY_WORK_ITEM = ${primaryWorkItem}`);
 
-  core.notice(`Identified work items: ${result}`);
+    core.exportVariable('WORK_ITEM_RESULTS', result);
+    core.info(`Set env var: WORK_ITEM_RESULTS = ${result}`);
+  }
 }
 
-run().catch((error: Error) => {
-  if (error instanceof PossibleError && !failOnError) {
-    console.error(error.message);
-    return;
-  }
-  core.setFailed(error.message);
-});
+run()
+  .catch((error: Error) => {
+    if (error instanceof PossibleError && !failOnError) {
+      console.error(error.message);
+      return;
+    }
+    core.setFailed(error.message);
+  })
+  .finally(() => {
+    if (createEnvVariable) {
+      core.exportVariable('WORK_ITEMS_FOUND', workItemsFound);
+      core.info(`Set env var: WORK_ITEMS_FOUND = ${workItemsFound}`);
+    }
+    core.setOutput('found', workItemsFound);
+    core.info(`Set output var: found = ${workItemsFound}`);
+  });
