@@ -27,7 +27,7 @@ export async function validateReference(
 
   const tagReference =
     reference.isUnknown || reference.isTag
-      ? await getTagReference(octokit, reference.value)
+      ? await getTagReference(octokit, reference.short)
       : undefined;
 
   if (tagReference) {
@@ -39,7 +39,7 @@ export async function validateReference(
 
   const branchReference =
     reference.isUnknown || reference.isBranch
-      ? await getBranchReference(octokit, reference.value)
+      ? await getBranchReference(octokit, reference.short)
       : undefined;
 
   if (branchReference) {
@@ -65,13 +65,13 @@ export async function validateReference(
 
   console.info('Not identified as branch, attempting lookup as a sha...');
 
-  if (!(await hasCommit(octokit, reference.value))) {
+  if (!(await hasCommit(octokit, reference.short))) {
     console.warn('Unable to identify reference!');
-    return GitReference.Unknown(reference.value);
+    return GitReference.Unknown(reference.short);
   }
 
   console.info('Reference identified as a sha!');
-  return GitReference.Sha(reference.value);
+  return GitReference.Sha(reference.short);
 }
 
 export async function resolveLatestReleaseReference(

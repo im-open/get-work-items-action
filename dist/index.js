@@ -7783,11 +7783,10 @@ var _GitReference = class {
       );
     }
     this.type = sanitized ? type : "unknown" /* unknown */;
+    this.short = short;
     this.raw = sanitized;
     if (type === "sha" /* sha */) {
       __privateSet(this, _sha, sanitized);
-    } else {
-      this.short = short;
     }
     const prefix = referenceTypeMapper[type];
     if (!prefix || !short)
@@ -7979,11 +7978,11 @@ function getRelease(octokit, reference) {
       };
     } catch (e) {
       if (e.status === 404) {
-        core2.debug(`Release not found with tag [${reference.value}]`);
+        core2.debug(`Release not found with tag [${reference.short}]`);
         return null;
       }
       throw new Error(
-        `Retrieving release by tag [${reference.value}] failed with the following error: ${e}`
+        `Retrieving release by tag [${reference.short}] failed with the following error: ${e}`
       );
     }
   });
@@ -8163,13 +8162,13 @@ function validateReference(octokit, raw, force = false) {
     }
     console.info(`Attempting to identify reference [${raw}]...`);
     core3.debug(`Validating reference ${JSON.stringify(reference, void 0, 2)}`);
-    const tagReference = reference.isUnknown || reference.isTag ? yield getTagReference(octokit, reference.value) : void 0;
+    const tagReference = reference.isUnknown || reference.isTag ? yield getTagReference(octokit, reference.short) : void 0;
     if (tagReference) {
       console.info("Reference identified as tag!");
       return tagReference;
     }
     console.info("Not identified as tag, attempting lookup as branch...");
-    const branchReference = reference.isUnknown || reference.isBranch ? yield getBranchReference(octokit, reference.value) : void 0;
+    const branchReference = reference.isUnknown || reference.isBranch ? yield getBranchReference(octokit, reference.short) : void 0;
     if (branchReference) {
       console.info("Reference identified as branch!");
       return branchReference;
@@ -8185,12 +8184,12 @@ function validateReference(octokit, raw, force = false) {
       return prReference;
     }
     console.info("Not identified as branch, attempting lookup as a sha...");
-    if (!(yield hasCommit(octokit, reference.value))) {
+    if (!(yield hasCommit(octokit, reference.short))) {
       console.warn("Unable to identify reference!");
-      return GitReference.Unknown(reference.value);
+      return GitReference.Unknown(reference.short);
     }
     console.info("Reference identified as a sha!");
-    return GitReference.Sha(reference.value);
+    return GitReference.Sha(reference.short);
   });
 }
 function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, defaultBranch) {
@@ -8249,15 +8248,15 @@ function reduceCommits(commits) {
 }
 function getContextsFromPullRequest(pullRequest, octokit) {
   return __async(this, null, function* () {
-    var _a, _b;
+    var _a;
     if (!pullRequest)
       throw new TypeError("Missing pull request payload");
     const contexts = [];
     const { title, body, number, commits: commitCount } = pullRequest;
+    if (!number)
+      throw new TypeError("Missing pull request number");
     if (includePRContexts) {
-      console.info(
-        `Including context within PR #${(_a = import_github3.context.payload.pull_request) == null ? void 0 : _a.number} [${title}] title and description`
-      );
+      console.info(`Including context within PR #${number} [${title}] title and description`);
       contexts.push({ value: title, useResolver: false });
       contexts.push(body);
     }
@@ -8266,7 +8265,7 @@ function getContextsFromPullRequest(pullRequest, octokit) {
       return contexts;
     const commits = yield getPRCommits(octokit, number);
     console.info(
-      `Found ${(_b = commits == null ? void 0 : commits.length) != null ? _b : 0} commits in PR #${number}
+      `Found ${(_a = commits == null ? void 0 : commits.length) != null ? _a : 0} commits in PR #${number}
 ${commits.map((x) => x.sha).join(", ")}`
     );
     return [...contexts, ...reduceCommits(commits)];
@@ -8280,7 +8279,7 @@ function getContextsFromRelease(octokit, reference) {
     }
     const release = yield getRelease(octokit, reference);
     if (!release) {
-      console.warn(`Tag [${reference.value}] does not have an associated release!`);
+      console.warn(`${reference.toString()} does not have an associated release!`);
       return [];
     }
     console.info("Tag is also release! Including release's title and body.");
@@ -8320,12 +8319,12 @@ function getContextFromCommits(octokit, reference) {
     if (baseReference.isEmptyOrUnknown) {
       throw new Error(`Base reference is unknown [${baseReference}]`);
     }
-    const baseLog = baseReference.sha || baseReference.value;
+    const baseLog = baseReference.sha || baseReference.short;
     if (!baseLog) {
       console.warn(`Base log is empty, unable to find commits`);
       return [];
     }
-    const headLog = reference.sha || reference.value;
+    const headLog = reference.sha || reference.short;
     if (!headLog) {
       console.warn(`Head log is empty, unable to find commits`);
       return [];

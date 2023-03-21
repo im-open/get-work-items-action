@@ -49,10 +49,10 @@ async function getContextsFromPullRequest(
   // https://docs.github.com/en/webhooks-and-events/webhooks/webhook-events-and-payloads#pull_request
   const { title, body, number, commits: commitCount } = pullRequest;
 
+  if (!number) throw new TypeError('Missing pull request number');
+
   if (includePRContexts) {
-    console.info(
-      `Including context within PR #${context.payload.pull_request?.number} [${title}] title and description`
-    );
+    console.info(`Including context within PR #${number} [${title}] title and description`);
 
     // Order is important. Title is top priority
     contexts.push({ value: title, useResolver: false });
@@ -82,7 +82,7 @@ async function getContextsFromRelease(
 
   const release = await getRelease(octokit, reference);
   if (!release) {
-    console.warn(`Tag [${reference.value}] does not have an associated release!`);
+    console.warn(`${reference.toString()} does not have an associated release!`);
     return [];
   }
   console.info("Tag is also release! Including release's title and body.");
@@ -130,13 +130,13 @@ async function getContextFromCommits(
     throw new Error(`Base reference is unknown [${baseReference}]`);
   }
 
-  const baseLog = baseReference.sha || baseReference.value;
+  const baseLog = baseReference.sha || baseReference.short;
   if (!baseLog) {
     console.warn(`Base log is empty, unable to find commits`);
     return [];
   }
 
-  const headLog = reference.sha || reference.value;
+  const headLog = reference.sha || reference.short;
   if (!headLog) {
     console.warn(`Head log is empty, unable to find commits`);
     return [];

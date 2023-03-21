@@ -72,11 +72,11 @@ export async function getRelease(
     } as IRelease;
   } catch (e) {
     if ((e as RequestError).status === 404) {
-      core.debug(`Release not found with tag [${reference.value}]`);
+      core.debug(`Release not found with tag [${reference.short}]`);
       return null;
     }
     throw new Error(
-      `Retrieving release by tag [${reference.value}] failed with the following error: ${e}`
+      `Retrieving release by tag [${reference.short}] failed with the following error: ${e}`
     );
   }
 }
