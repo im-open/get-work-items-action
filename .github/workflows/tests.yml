@@ -3,7 +3,8 @@ on:
   pull_request:
     paths:
       - '.github/workflows/tests.yml'
-      - '/src/**'
+      - 'dist/**'
+      - 'src/**'
       - 'action.yml'
       - 'package-lock.json'
       - 'package.json'
@@ -52,8 +53,6 @@ jobs:
         uses: ./ # Uses an action in the root directory
         with:
           include-pr: false
-          include-release: false
-          include-commits: false
           only-resolved: false
           context: This is a test with ENIFP-1234, to see if it finds the work
             item and removes its duplicates ENIFP-1234.
@@ -77,8 +76,6 @@ jobs:
         uses: ./
         with:
           include-pr: false
-          include-release: false
-          include-commits: false
           create-env-variable: true
           context: |
             This is a test with resolved ENIFP-1234, to see if it finds the work 
@@ -99,8 +96,6 @@ jobs:
         uses: ./
         with:
           include-pr: false
-          include-release: false
-          include-commits: false
           only-resolved: false
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
@@ -126,10 +121,8 @@ jobs:
         uses: ./
         with:
           include-pr: false
-          include-release: false
-          include-commits: false
-          only-resolved: false
           list-delimiter: ','
+          only-resolved: false
           context: |
             This is a test with ENIFP-1234, to see if it finds the work 
             item and removes its duplicates ENIFP-1234.
@@ -154,11 +147,8 @@ jobs:
         id: fail-on-missing
         uses: ./
         with:
-          override-constraints: true
+          fallback-to-workflow-context: false
           include-pr: false
-          include-release: false
-          include-commits: false
-          only-resolved: false
           fail-on-missing: true
           context: No work items
 
@@ -198,6 +188,7 @@ jobs:
         id: find-in-pr-context
         uses: ./
         with:
+          fallback-to-workflow-context: false
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-pr-context.outputs) }}"
@@ -217,6 +208,7 @@ jobs:
         id: find-in-pr-commits
         uses: ./
         with:
+          fallback-to-workflow-context: false
           include-pr: false
           include-commits: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -248,8 +240,6 @@ jobs:
         id: find-in-release-body
         uses: ./
         with:
-          override-constraints: true
-          fallback-to-workflow-context: false
           only-release: true
           reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -271,7 +261,6 @@ jobs:
         id: find-in-release-commits
         uses: ./
         with:
-          override-constraints: true
           include-commits: true
           only-release: false
           only-resolved: false
@@ -296,7 +285,6 @@ jobs:
         id: find-in-only-commits
         uses: ./
         with:
-          override-constraints: true
           include-pr: false
           include-release: false
           include-commits: true
@@ -304,7 +292,7 @@ jobs:
           reference: v1.0.1
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Should find work item in PR commits  - Assert
+      - name: Should find work item in only release commits  - Assert
         if: >-
           ${{ 
             contains(fromJSON(steps.find-in-only-commits.outputs.result), 'FAKE-2222') == false
@@ -333,7 +321,6 @@ jobs:
         id: find-in-branch
         uses: ./
         with:
-          override-constraints: true
           reference: ${{ github.ref_name }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -353,8 +340,7 @@ jobs:
         id: find-in-ref-commits
         uses: ./
         with:
-          override-constraints: true
-          reference: ${{ github.ref }}
+          fallback-to-workflow-context: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Should find work items in fully-formed ref in release-PR title and body, or branch-tag commits - Assert
@@ -369,7 +355,6 @@ jobs:
         id: find-in-sha-commits
         uses: ./
         with:
-          override-constraints: true
           include-commits: false
           base-reference: main
           fallback-base-reference-if-default: true
@@ -394,7 +379,6 @@ jobs:
         id: find-in-main
         uses: ./
         with:
-          override-constraints: true
           include-commits: false
           reference: main
           github-token: ${{ secrets.GITHUB_TOKEN }}

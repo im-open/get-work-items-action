@@ -81,9 +81,9 @@ inputs:
     default: main
 
   fallback-to-workflow-context:
-    description: If reference is empty and not a PR, fallback to workflow's context
+    description: If reference is empty, fallback to workflow's context
     required: false
-    default: 'true'
+    default: 'false'
 
   fallback-base-reference:
     description: If unable to identify a merged PR from reference or workflow context, fallback to latest-published release
@@ -116,11 +116,6 @@ inputs:
     description: Fail if head or base reference is unknown
     required: false
     default: 'true'
-
-  override-constraints:
-    description: Mainly used for running specific tests on a PR
-    required: false
-    default: 'false'
 
 runs:
   using: 'node16'

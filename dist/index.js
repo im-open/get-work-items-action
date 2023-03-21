@@ -2203,10 +2203,10 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       command_1.issueCommand("warning", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
     exports.warning = warning5;
-    function notice(message, properties = {}) {
+    function notice2(message, properties = {}) {
       command_1.issueCommand("notice", utils_1.toCommandProperties(properties), message instanceof Error ? message.toString() : message);
     }
-    exports.notice = notice;
+    exports.notice = notice2;
     function info2(message) {
       process.stdout.write(message + os.EOL);
     }
@@ -7689,9 +7689,10 @@ var require_github = __commonJS({
 
 // src/index.ts
 var core5 = __toESM(require_core());
+var github3 = __toESM(require_github());
 
 // src/globals.ts
-var import_github = __toESM(require_github());
+var github = __toESM(require_github());
 var PossibleError = class extends Error {
   constructor(message) {
     super(message);
@@ -7702,8 +7703,7 @@ var REFS_HEADS = `refs/heads/`;
 var REFS_TAGS = `refs/tags/`;
 var REFS_PULL = `refs/pull/`;
 var REFS_PREFIXES_EXPRESSION = /^refs\/(heads|tags|pull)\//gi;
-var repoFullName = `${import_github.context.repo.owner}/${import_github.context.repo.repo}`;
-var isPullRequest = import_github.context.eventName === "pull_request" || import_github.context.eventName === "pull_request_target";
+var isPullRequest = github.context.eventName === "pull_request" || github.context.eventName === "pull_request_target";
 
 // src/identify.ts
 var core = __toESM(require_core());
@@ -7747,11 +7747,11 @@ ${(resolverPrefixes.length ? resolverExpressions : nonResolverExpressions).join(
 
 // src/contexts.ts
 var core4 = __toESM(require_core());
-var import_github3 = __toESM(require_github());
+var import_github = __toESM(require_github());
 
 // src/github-api.ts
 var core2 = __toESM(require_core());
-var import_github2 = __toESM(require_github());
+var github2 = __toESM(require_github());
 
 // src/Reference.ts
 var referenceTypeMapper = {
@@ -7873,7 +7873,7 @@ var _GitReference = class {
     const short = this.parseShort(raw);
     if (type === "pr" /* pr */) {
       const pullNumber = parsePullNumberFromShortReference(short);
-      return pullNumber ? _GitReference.PullRequest(pullNumber, raw) : _GitReference.Unknown(raw);
+      return pullNumber ? _GitReference.PullRequest(pullNumber, raw) : new _GitReference("pr" /* pr */, raw);
     }
     return type == "unknown" /* unknown */ ? _GitReference.Unknown(raw) : new _GitReference(type, raw);
   }
@@ -7949,7 +7949,7 @@ function getRef(octokit, ref) {
     if (!ref)
       throw new TypeError("Reference is empty");
     try {
-      const { data: foundRef } = yield octokit.rest.git.getRef(__spreadProps(__spreadValues({}, import_github2.context.repo), {
+      const { data: foundRef } = yield octokit.rest.git.getRef(__spreadProps(__spreadValues({}, github2.context.repo), {
         ref
       }));
       return foundRef;
@@ -7967,7 +7967,7 @@ function getRelease(octokit, reference) {
     if (!(reference == null ? void 0 : reference.short))
       throw new TypeError("Tag is empty");
     try {
-      const { data: release } = yield octokit.rest.repos.getReleaseByTag(__spreadProps(__spreadValues({}, import_github2.context.repo), {
+      const { data: release } = yield octokit.rest.repos.getReleaseByTag(__spreadProps(__spreadValues({}, github2.context.repo), {
         tag: reference.short
       }));
       return {
@@ -7989,9 +7989,10 @@ function getRelease(octokit, reference) {
 }
 function getLatestReleaseReference(octokit) {
   return __async(this, null, function* () {
+    const repoFullName = `${github2.context.repo.owner}/${github2.context.repo.repo}`;
     try {
-      const { data: release } = yield octokit.rest.repos.getLatestRelease(import_github2.context.repo);
-      return GitReference.Tag(`${REFS_TAGS}${release.tag_name}`);
+      const { data: release } = yield octokit.rest.repos.getLatestRelease(github2.context.repo);
+      return GitReference.Tag(release.tag_name);
     } catch (e) {
       if (e.status === 404) {
         core2.debug(`No latest release found from [${repoFullName}]`);
@@ -8008,7 +8009,7 @@ function getPullRequest(octokit, pullNumber) {
     if (!pullNumber)
       throw new TypeError("Missing pull number");
     try {
-      const { data: foundPR } = yield octokit.rest.pulls.get(__spreadProps(__spreadValues({}, import_github2.context.repo), {
+      const { data: foundPR } = yield octokit.rest.pulls.get(__spreadProps(__spreadValues({}, github2.context.repo), {
         pull_number: pullNumber
       }));
       return foundPR;
@@ -8028,7 +8029,7 @@ function getPullRequestFromSha(octokit, reference) {
     if (!(reference == null ? void 0 : reference.sha))
       throw new TypeError("sha is empty");
     try {
-      const { data } = yield octokit.rest.repos.listPullRequestsAssociatedWithCommit(__spreadProps(__spreadValues({}, import_github2.context.repo), {
+      const { data } = yield octokit.rest.repos.listPullRequestsAssociatedWithCommit(__spreadProps(__spreadValues({}, github2.context.repo), {
         commit_sha: reference.sha
       }));
       core2.debug(
@@ -8059,7 +8060,7 @@ function hasCommit(octokit, sha) {
     if (!sha)
       throw new TypeError("Missing sha");
     try {
-      const { data: found } = yield octokit.rest.git.getCommit(__spreadProps(__spreadValues({}, import_github2.context.repo), {
+      const { data: found } = yield octokit.rest.git.getCommit(__spreadProps(__spreadValues({}, github2.context.repo), {
         commit_sha: sha
       }));
       return !!found;
@@ -8078,7 +8079,7 @@ function getPRCommits(octokit, pullNumber) {
       throw new TypeError("Missing pull number");
     const commits = [];
     try {
-      const iterator = octokit.paginate.iterator(octokit.rest.pulls.listCommits, __spreadProps(__spreadValues({}, import_github2.context.repo), {
+      const iterator = octokit.paginate.iterator(octokit.rest.pulls.listCommits, __spreadProps(__spreadValues({}, github2.context.repo), {
         pull_number: pullNumber
       }));
       try {
@@ -8119,7 +8120,7 @@ function getCommits(octokit, headLog, baseLog) {
     const basehead = `${baseLog}...${headLog}`;
     const commits = [];
     try {
-      const iterator = octokit.paginate.iterator(octokit.rest.repos.compareCommitsWithBasehead, __spreadProps(__spreadValues({}, import_github2.context.repo), {
+      const iterator = octokit.paginate.iterator(octokit.rest.repos.compareCommitsWithBasehead, __spreadProps(__spreadValues({}, github2.context.repo), {
         basehead
       }));
       try {
@@ -8152,6 +8153,16 @@ function getCommits(octokit, headLog, baseLog) {
 
 // src/utils.ts
 var core3 = __toESM(require_core());
+function validatePullRequest(octokit, pullNumber) {
+  return __async(this, null, function* () {
+    if (!pullNumber)
+      return null;
+    const pullRequest = yield getPullRequest(octokit, pullNumber);
+    if (!pullRequest)
+      return null;
+    return GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(pullRequest.head.sha);
+  });
+}
 function validateReference(octokit, raw, force = false) {
   return __async(this, null, function* () {
     if (!raw)
@@ -8162,33 +8173,38 @@ function validateReference(octokit, raw, force = false) {
     }
     console.info(`Attempting to identify reference [${raw}]...`);
     core3.debug(`Validating reference ${JSON.stringify(reference, void 0, 2)}`);
+    const prReference = reference instanceof PullRequestReference ? yield validatePullRequest(octokit, reference.pullNumber) : void 0;
+    if (prReference instanceof PullRequestReference) {
+      console.info(
+        `Reference verified as PR #${prReference.pullNumber} with branch [${prReference.short}]!`
+      );
+      return prReference;
+    }
     const tagReference = reference.isUnknown || reference.isTag ? yield getTagReference(octokit, reference.short) : void 0;
-    if (tagReference) {
-      console.info("Reference identified as tag!");
+    if (tagReference == null ? void 0 : tagReference.isTag) {
+      console.info("Reference verified as tag!");
       return tagReference;
     }
     console.info("Not identified as tag, attempting lookup as branch...");
     const branchReference = reference.isUnknown || reference.isBranch ? yield getBranchReference(octokit, reference.short) : void 0;
-    if (branchReference) {
-      console.info("Reference identified as branch!");
-      return branchReference;
-    }
-    const possiblePullRequest = reference instanceof PullRequestReference || reference.isBranch || reference.isUnknown;
-    const pullNumber = parsePullNumberFromShortReference(reference.short);
-    const pullRequest = possiblePullRequest && pullNumber ? yield getPullRequest(octokit, pullNumber) : void 0;
-    if (pullRequest && pullNumber) {
-      const prReference = GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(
-        pullRequest.head.sha
+    const pullNumber = (branchReference == null ? void 0 : branchReference.isBranch) || reference.isUnknown ? parsePullNumberFromShortReference(reference.short) : void 0;
+    const prReferenceFromBranch = pullNumber ? yield validatePullRequest(octokit, pullNumber) : void 0;
+    if (prReferenceFromBranch instanceof PullRequestReference) {
+      console.info(
+        `Reference verified as PR #${prReferenceFromBranch.pullNumber} with branch [${prReferenceFromBranch.short}]!`
       );
-      console.info("Reference identified as PR branch!");
-      return prReference;
+      return prReferenceFromBranch;
+    }
+    if (branchReference == null ? void 0 : branchReference.isBranch) {
+      console.info("Reference verified as branch!");
+      return branchReference;
     }
     console.info("Not identified as branch, attempting lookup as a sha...");
     if (!(yield hasCommit(octokit, reference.short))) {
       console.warn("Unable to identify reference!");
       return GitReference.Unknown(reference.short);
     }
-    console.info("Reference identified as a sha!");
+    console.info("Reference verified as a sha!");
     return GitReference.Sha(reference.short);
   });
 }
@@ -8261,7 +8277,7 @@ function getContextsFromPullRequest(pullRequest, octokit) {
     if (!number)
       throw new TypeError("Missing pull request number");
     if (includePRContexts) {
-      console.info(`Including context within PR #${number} [${title}] title and description`);
+      console.info(`Including title and description from PR #${number} [${title}]`);
       contexts.push({ value: title, useResolver: false });
       contexts.push(body);
     }
@@ -8270,7 +8286,7 @@ function getContextsFromPullRequest(pullRequest, octokit) {
       return contexts;
     const commits = yield getPRCommits(octokit, number);
     console.info(
-      `Found ${(_a = commits == null ? void 0 : commits.length) != null ? _a : 0} commits in PR #${number}
+      `Found ${(_a = commits == null ? void 0 : commits.length) != null ? _a : 0} commits in PR #${number} [${title}]
 ${commits.map((x) => x.sha).join(", ")}`
     );
     return [...contexts, ...reduceCommits(commits)];
@@ -8354,38 +8370,37 @@ function getContextsFromReference(octokit, reference) {
       return yield getContextsFromPullRequest(pullRequest, octokit);
     }
     console.info("No associated PR found!");
+    if (!includeCommits)
+      return [];
     console.info("Attempting to include commits using base reference...");
     return yield getContextFromCommits(octokit, reference);
   });
 }
-function getAllContexts(referenceRaw, canOverrideConstraints2, token2) {
+function getAllContexts(referenceRaw, token2) {
   return __async(this, null, function* () {
-    const contexts = [];
-    if (!includePRContexts && !includeCommits && !referenceRaw && !includeReleaseContexts)
+    const octokit = token2 ? (0, import_github.getOctokit)(token2) : void 0;
+    if (!referenceRaw && isPullRequest) {
+      return yield getContextsFromPullRequest(import_github.context.payload.pull_request, octokit);
+    }
+    if (!octokit) {
+      console.warn("GitHub token is required when attempting to search for work items by reference");
       return [];
-    const octokit = token2 ? (0, import_github3.getOctokit)(token2) : void 0;
-    if (!octokit && includeCommits) {
-      throw Error("GitHub token is required when attempting to search for work items within commits");
     }
-    if (isPullRequest && !onlyUseReleaseContexts) {
-      contexts.push(
-        yield getContextsFromPullRequest(import_github3.context.payload.pull_request, octokit)
-      );
-    }
-    if (!octokit || contexts.length && !canOverrideConstraints2) {
-      return contexts.flat();
+    if (!referenceRaw) {
+      throw new PossibleError("No reference of which to identify work items");
     }
     const reference = yield validateReference(octokit, referenceRaw, failOnUnknownReferenceType);
     if (reference.isEmptyOrUnknown && failOnUnknownReferenceType) {
       throw new Error(`Reference is unknown [${reference}]`);
     }
     if (reference.isEmpty)
-      return contexts.flat();
+      return [];
     core4.debug(`Validated reference ${JSON.stringify(reference, void 0, 2)}`);
+    const contexts = [];
     if (reference.isTag && (includeReleaseContexts || onlyUseReleaseContexts)) {
-      contexts.unshift(yield getContextsFromRelease(octokit, reference));
+      contexts.push(yield getContextsFromRelease(octokit, reference));
     }
-    if (isPullRequest && !canOverrideConstraints2 || onlyUseReleaseContexts)
+    if (onlyUseReleaseContexts)
       return contexts.flat();
     contexts.push(yield getContextsFromReference(octokit, reference));
     return contexts.flat();
@@ -8393,7 +8408,6 @@ function getAllContexts(referenceRaw, canOverrideConstraints2, token2) {
 }
 
 // src/index.ts
-var import_github4 = __toESM(require_github());
 var token = core5.getInput("github-token");
 if (token)
   core5.setSecret(token);
@@ -8404,27 +8418,23 @@ var patternsInput = core5.getMultilineInput("patterns", { trimWhitespace: true }
 var resolverPrefixInputs = core5.getMultilineInput("resolve-prefixes", { trimWhitespace: true });
 var filterByResolvedKeyword = core5.getBooleanInput("only-resolved");
 var listDelimiter = core5.getInput("list-delimiter");
-var canOverrideConstraints = core5.getBooleanInput("override-constraints");
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
 var overrideMissingWorkItemLabelInputs = core5.getMultilineInput("fail-on-missing-except-for-labels", { trimWhitespace: true }).map((label) => label.toLowerCase());
 var createEnvVariable = core5.getBooleanInput("create-env-variable");
 function getPullRequestOverrideLabels() {
   var _a, _b, _c, _d;
-  const pullRequestLabels = (_d = (_c = (_b = (_a = import_github4.context.payload) == null ? void 0 : _a.pull_request) == null ? void 0 : _b.labels) == null ? void 0 : _c.map(({ name }) => name)) != null ? _d : [];
+  const pullRequestLabels = (_d = (_c = (_b = (_a = github3.context.payload) == null ? void 0 : _a.pull_request) == null ? void 0 : _b.labels) == null ? void 0 : _c.map(
+    ({ name }) => name
+  )) != null ? _d : [];
   return pullRequestLabels.filter((label) => overrideMissingWorkItemLabelInputs.includes(label));
 }
 function run() {
   return __async(this, null, function* () {
-    if ((!token || !referenceInput) && !contextInput && !isPullRequest) {
+    const reference = referenceInput || (fallBackToWorkflowContext ? github3.context.ref : void 0);
+    if ((!token || !reference) && !contextInput && !isPullRequest) {
       core5.setFailed(
-        "GitHub token and reference [release, tag, branch or sha] is required when parsing work items not from a PR"
-      );
-      return;
-    }
-    if (!canOverrideConstraints && isPullRequest && referenceInput) {
-      core5.setFailed(
-        "Cannot search for work items in both a reference [release, tag, branch or sha] and a Pull Request!"
+        "GitHub token and reference [release, tag, branch or sha] is required when parsing work items not from a PR or when 'fallback-to-workflow-context' is disabled"
       );
       return;
     }
@@ -8438,11 +8448,7 @@ function run() {
       core5.setFailed("No keywords specified in the input 'resolve-prefixes'");
       return;
     }
-    const reference = referenceInput || (fallBackToWorkflowContext ? import_github4.context.ref : void 0);
-    const contexts = [
-      ...[contextInput],
-      ...yield getAllContexts(reference, canOverrideConstraints, token)
-    ].filter(Boolean);
+    const contexts = [...[contextInput], ...yield getAllContexts(reference, token)].filter(Boolean);
     if (!contexts.length) {
       throw new PossibleError("No contexts in which to search for work items!");
     }
@@ -8468,7 +8474,7 @@ ${patterns.join("\n")}
       );
     }
     if (!workItems.length && failOnMissing && !hasOverrideMissingLabels) {
-      core5.warning(
+      console.warn(
         `No override labels identified. Disable 'fail-on-missing' input or include on the PR an override label [${overrideMissingWorkItemLabelInputs.join(
           ", "
         )}]`
@@ -8476,7 +8482,7 @@ ${patterns.join("\n")}
     }
     if (!workItems.length) {
       const message = "No work items found in context!";
-      failOnMissing && !hasOverrideMissingLabels ? core5.setFailed(message) : console.info(message);
+      failOnMissing && !hasOverrideMissingLabels ? core5.setFailed(message) : core5.warning(message);
       return;
     }
     const primaryWorkItem = workItems[0];
@@ -8489,6 +8495,7 @@ ${patterns.join("\n")}
       core5.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
       core5.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
     }
+    core5.notice(`Identified work items: ${result}`);
   });
 }
 run().catch((error) => {

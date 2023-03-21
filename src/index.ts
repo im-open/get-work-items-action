@@ -1,8 +1,8 @@
 import * as core from '@actions/core';
+import * as github from '@actions/github';
 import { ENV_VAR_WORK_ITEM_NAME, isPullRequest, PossibleError } from './globals';
 import identifyWorkItemsInAllContexts from './identify';
 import { getAllContexts } from './contexts';
-import { context } from '@actions/github';
 
 // Global inputs
 // ------------
@@ -20,7 +20,6 @@ const resolverPrefixInputs = core.getMultilineInput('resolve-prefixes', { trimWh
 const filterByResolvedKeyword = core.getBooleanInput('only-resolved');
 const listDelimiter = core.getInput('list-delimiter');
 
-const canOverrideConstraints = core.getBooleanInput('override-constraints');
 const failOnError = core.getBooleanInput('fail-on-error');
 const failOnMissing = core.getBooleanInput('fail-on-missing');
 
@@ -34,23 +33,18 @@ const createEnvVariable = core.getBooleanInput('create-env-variable');
 
 function getPullRequestOverrideLabels() {
   const pullRequestLabels =
-    (context.payload?.pull_request?.labels as Record<string, string>[])?.map(({ name }) => name) ??
-    [];
+    (github.context.payload?.pull_request?.labels as Record<string, string>[])?.map(
+      ({ name }) => name
+    ) ?? [];
 
   return pullRequestLabels.filter(label => overrideMissingWorkItemLabelInputs.includes(label));
 }
 
 async function run() {
-  if ((!token || !referenceInput) && !contextInput && !isPullRequest) {
+  const reference = referenceInput || (fallBackToWorkflowContext ? github.context.ref : undefined);
+  if ((!token || !reference) && !contextInput && !isPullRequest) {
     core.setFailed(
-      'GitHub token and reference [release, tag, branch or sha] is required when parsing work items not from a PR'
-    );
-    return;
-  }
-
-  if (!canOverrideConstraints && isPullRequest && referenceInput) {
-    core.setFailed(
-      'Cannot search for work items in both a reference [release, tag, branch or sha] and a Pull Request!'
+      "GitHub token and reference [release, tag, branch or sha] is required when parsing work items not from a PR or when 'fallback-to-workflow-context' is disabled"
     );
     return;
   }
@@ -70,11 +64,7 @@ async function run() {
     return;
   }
 
-  const reference = referenceInput || (fallBackToWorkflowContext ? context.ref : undefined);
-  const contexts = [
-    ...[contextInput],
-    ...(await getAllContexts(reference, canOverrideConstraints, token))
-  ].filter(Boolean);
+  const contexts = [...[contextInput], ...(await getAllContexts(reference, token))].filter(Boolean);
 
   if (!contexts.length) {
     throw new PossibleError('No contexts in which to search for work items!');
@@ -105,7 +95,7 @@ async function run() {
   }
 
   if (!workItems.length && failOnMissing && !hasOverrideMissingLabels) {
-    core.warning(
+    console.warn(
       `No override labels identified. Disable 'fail-on-missing' input or include on the PR an override label [${overrideMissingWorkItemLabelInputs.join(
         ', '
       )}]`
@@ -114,7 +104,7 @@ async function run() {
 
   if (!workItems.length) {
     const message = 'No work items found in context!';
-    failOnMissing && !hasOverrideMissingLabels ? core.setFailed(message) : console.info(message);
+    failOnMissing && !hasOverrideMissingLabels ? core.setFailed(message) : core.warning(message);
     return;
   }
 
@@ -131,6 +121,8 @@ async function run() {
     core.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
     core.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
   }
+
+  core.notice(`Identified work items: ${result}`);
 }
 
 run().catch((error: Error) => {
