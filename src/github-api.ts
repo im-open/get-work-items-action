@@ -1,9 +1,9 @@
 import * as core from '@actions/core';
-import { context } from '@actions/github';
+import * as github from '@actions/github';
 import { RequestError } from '@octokit/types';
 import { GitHub } from '@actions/github/lib/utils';
 import { PullRequest } from '@octokit/webhooks-definitions/schema';
-import { ContextValue, REFS_TAGS, repoFullName } from './globals';
+import { ContextValue } from './globals';
 import GitReference from './Reference';
 
 export type Octokit = InstanceType<typeof GitHub>;
@@ -38,7 +38,7 @@ export async function getRef(octokit: Octokit, ref: string) {
   if (!ref) throw new TypeError('Reference is empty');
   try {
     const { data: foundRef } = await octokit.rest.git.getRef({
-      ...context.repo,
+      ...github.context.repo,
       ref
     });
 
@@ -60,7 +60,7 @@ export async function getRelease(
   if (!reference?.short) throw new TypeError('Tag is empty');
   try {
     const { data: release } = await octokit.rest.repos.getReleaseByTag({
-      ...context.repo,
+      ...github.context.repo,
       tag: reference.short
     });
 
@@ -83,9 +83,11 @@ export async function getRelease(
 
 // https://docs.github.com/en/rest/releases/releases#get-the-latest-release
 export async function getLatestReleaseReference(octokit: Octokit): Promise<GitReference | null> {
+  const repoFullName = `${github.context.repo.owner}/${github.context.repo.repo}`;
+
   try {
-    const { data: release } = await octokit.rest.repos.getLatestRelease(context.repo);
-    return GitReference.Tag(`${REFS_TAGS}${release.tag_name}`);
+    const { data: release } = await octokit.rest.repos.getLatestRelease(github.context.repo);
+    return GitReference.Tag(release.tag_name);
   } catch (e) {
     if ((e as RequestError).status === 404) {
       core.debug(`No latest release found from [${repoFullName}]`);
@@ -105,7 +107,7 @@ export async function getPullRequest(
   if (!pullNumber) throw new TypeError('Missing pull number');
   try {
     const { data: foundPR } = await octokit.rest.pulls.get({
-      ...context.repo,
+      ...github.context.repo,
       pull_number: pullNumber
     });
 
@@ -129,7 +131,7 @@ export async function getPullRequestFromSha(
   if (!reference?.sha) throw new TypeError('sha is empty');
   try {
     const { data } = await octokit.rest.repos.listPullRequestsAssociatedWithCommit({
-      ...context.repo,
+      ...github.context.repo,
       commit_sha: reference.sha
     });
 
@@ -164,7 +166,7 @@ export async function hasCommit(octokit: Octokit, sha: string): Promise<boolean>
   if (!sha) throw new TypeError('Missing sha');
   try {
     const { data: found } = await octokit.rest.git.getCommit({
-      ...context.repo,
+      ...github.context.repo,
       commit_sha: sha
     });
     return !!found;
@@ -187,7 +189,7 @@ export async function getPRCommits(octokit: Octokit, pullNumber: number): Promis
     // If need to pull more than 250, use pagination with listCommits endpoint instead
     // https://github.com/octokit/octokit.js#pagination
     const iterator = octokit.paginate.iterator(octokit.rest.pulls.listCommits, {
-      ...context.repo,
+      ...github.context.repo,
       pull_number: pullNumber
     });
 
@@ -224,7 +226,7 @@ export async function getCommits(
   try {
     // https://github.com/octokit/octokit.js#pagination
     const iterator = octokit.paginate.iterator(octokit.rest.repos.compareCommitsWithBasehead, {
-      ...context.repo,
+      ...github.context.repo,
       basehead
     });
 

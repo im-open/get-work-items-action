@@ -1,8 +1,8 @@
 import * as core from '@actions/core';
-import { ENV_VAR_WORK_ITEM_NAME, isPullRequest, PossibleError } from './globals';
+import * as github from '@actions/github';
+import { isPullRequest, PossibleError } from './globals';
 import identifyWorkItemsInAllContexts from './identify';
 import { getAllContexts } from './contexts';
-import { context } from '@actions/github';
 
 // Global inputs
 // ------------
@@ -20,7 +20,6 @@ const resolverPrefixInputs = core.getMultilineInput('resolve-prefixes', { trimWh
 const filterByResolvedKeyword = core.getBooleanInput('only-resolved');
 const listDelimiter = core.getInput('list-delimiter');
 
-const canOverrideConstraints = core.getBooleanInput('override-constraints');
 const failOnError = core.getBooleanInput('fail-on-error');
 const failOnMissing = core.getBooleanInput('fail-on-missing');
 
@@ -34,23 +33,19 @@ const createEnvVariable = core.getBooleanInput('create-env-variable');
 
 function getPullRequestOverrideLabels() {
   const pullRequestLabels =
-    (context.payload?.pull_request?.labels as Record<string, string>[])?.map(({ name }) => name) ??
-    [];
+    (github.context.payload?.pull_request?.labels as Record<string, string>[])?.map(
+      ({ name }) => name
+    ) ?? [];
 
   return pullRequestLabels.filter(label => overrideMissingWorkItemLabelInputs.includes(label));
 }
 
+let workItemsFound = false;
 async function run() {
-  if ((!token || !referenceInput) && !contextInput && !isPullRequest) {
+  const reference = referenceInput || (fallBackToWorkflowContext ? github.context.ref : undefined);
+  if ((!token || !reference) && !contextInput && !isPullRequest) {
     core.setFailed(
-      'GitHub token and reference [release, tag, branch or sha] is required when parsing work items not from a PR'
-    );
-    return;
-  }
-
-  if (!canOverrideConstraints && isPullRequest && referenceInput) {
-    core.setFailed(
-      'Cannot search for work items in both a reference [release, tag, branch or sha] and a Pull Request!'
+      "GitHub token and reference [release, tag, branch or sha] is required when parsing work items not from a PR or when 'fallback-to-workflow-context' is disabled"
     );
     return;
   }
@@ -70,11 +65,7 @@ async function run() {
     return;
   }
 
-  const reference = referenceInput || (fallBackToWorkflowContext ? context.ref : undefined);
-  const contexts = [
-    ...[contextInput],
-    ...(await getAllContexts(reference, canOverrideConstraints, token))
-  ].filter(Boolean);
+  const contexts = [...[contextInput], ...(await getAllContexts(reference, token))].filter(Boolean);
 
   if (!contexts.length) {
     throw new PossibleError('No contexts in which to search for work items!');
@@ -92,11 +83,12 @@ async function run() {
   }
 
   const workItems = identifyWorkItemsInAllContexts(contexts, patterns, resolverPrefixes);
+  workItemsFound = workItems.length > 0;
 
   const pullRequestOverrideLabels = getPullRequestOverrideLabels();
   const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
 
-  if (!workItems.length && failOnMissing && hasOverrideMissingLabels) {
+  if (!workItemsFound && failOnMissing && hasOverrideMissingLabels) {
     console.info(
       `Override labels identified [${pullRequestOverrideLabels.join(
         ', '
@@ -104,39 +96,50 @@ async function run() {
     );
   }
 
-  if (!workItems.length && failOnMissing && !hasOverrideMissingLabels) {
-    core.warning(
+  if (!workItemsFound && failOnMissing && !hasOverrideMissingLabels) {
+    console.warn(
       `No override labels identified. Disable 'fail-on-missing' input or include on the PR an override label [${overrideMissingWorkItemLabelInputs.join(
         ', '
       )}]`
     );
   }
 
-  if (!workItems.length) {
+  if (!workItemsFound) {
     const message = 'No work items found in context!';
-    failOnMissing && !hasOverrideMissingLabels ? core.setFailed(message) : console.info(message);
+    failOnMissing && !hasOverrideMissingLabels ? core.setFailed(message) : core.warning(message);
     return;
   }
+
+  const result = listDelimiter ? workItems.join(listDelimiter) : workItems;
+  core.setOutput('result', result);
+  core.notice(`Identified work items: ${Array.isArray(result) ? result.join(', ') : result}`);
 
   const primaryWorkItem = workItems[0];
   core.setOutput('primary', primaryWorkItem);
   core.info(`Set output var: primary = ${primaryWorkItem}`);
 
-  const result = listDelimiter ? workItems.join(listDelimiter) : workItems;
-
-  core.setOutput('result', result);
-  core.info(`Set output var: result = ${Array.isArray(result) ? result.join(', ') : result}`);
-
   if (createEnvVariable) {
-    core.exportVariable(ENV_VAR_WORK_ITEM_NAME, primaryWorkItem);
-    core.info(`Set env var: ${ENV_VAR_WORK_ITEM_NAME} = ${primaryWorkItem}`);
+    core.exportVariable('PRIMARY_WORK_ITEM', primaryWorkItem);
+    core.info(`Set env var: PRIMARY_WORK_ITEM = ${primaryWorkItem}`);
+
+    core.exportVariable('WORK_ITEM_RESULTS', result);
+    core.info(`Set env var: WORK_ITEM_RESULTS = ${result}`);
   }
 }
 
-run().catch((error: Error) => {
-  if (error instanceof PossibleError && !failOnError) {
-    console.error(error.message);
-    return;
-  }
-  core.setFailed(error.message);
-});
+run()
+  .catch((error: Error) => {
+    if (error instanceof PossibleError && !failOnError) {
+      console.error(error.message);
+      return;
+    }
+    core.setFailed(error.message);
+  })
+  .finally(() => {
+    if (createEnvVariable) {
+      core.exportVariable('WORK_ITEMS_FOUND', workItemsFound);
+      core.info(`Set env var: WORK_ITEMS_FOUND = ${workItemsFound}`);
+    }
+    core.setOutput('found', workItemsFound);
+    core.info(`Set output var: found = ${workItemsFound}`);
+  });

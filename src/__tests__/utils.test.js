@@ -1,5 +1,5 @@
 import { resolveLatestReleaseReference, validateReference } from '../utils';
-import GitReference, { ReferenceType } from '../Reference';
+import GitReference, { PullRequestReference, ReferenceType } from '../Reference';
 import { PossibleError } from '../globals';
 
 let getReleaseTag = {};
@@ -77,6 +77,62 @@ it('Should not find reference and validate', async () => {
   expect(reference.type).toBe(ReferenceType.unknown);
   expect(reference.isValidated).toBeFalsy();
   expect(reference.value).toBe('1111111');
+});
+
+it('Should validate PR ref', async () => {
+  const reference = await validateReference(
+    {
+      rest: {
+        ...octokit.rest,
+        pulls: {
+          get: ({ pull_number }) => ({
+            data: {
+              head: {
+                sha: '12345',
+                ref: 'refs/pull/69/merge'
+              },
+              pull_number
+            }
+          })
+        }
+      }
+    },
+    'refs/pull/69/merge',
+    true
+  );
+
+  expect(reference.sha).toBe('12345');
+  expect(reference).toBeInstanceOf(PullRequestReference);
+});
+
+it('Should validate PR branch', async () => {
+  getRef.lookup = 'heads/69/merge';
+  getRef.ref = 'refs/heads/branch-name-for-pr';
+  getRef.sha = '12345';
+
+  const reference = await validateReference(
+    {
+      rest: {
+        ...octokit.rest,
+        pulls: {
+          get: ({ pull_number }) => ({
+            data: {
+              head: {
+                sha: '12345',
+                ref: 'refs/pull/69/merge'
+              },
+              pull_number
+            }
+          })
+        }
+      }
+    },
+    '69/merge',
+    true
+  );
+
+  expect(reference.sha).toBe('12345');
+  expect(reference).toBeInstanceOf(PullRequestReference);
 });
 
 it('Should validate sha reference', async () => {
@@ -159,7 +215,7 @@ it('Should throw no release exists on main branch', async () => {
   } finally {
     expect(error).toEqual(
       new PossibleError(
-        'Unable to resolve latest release. No published release exists on the repo.'
+        'Unable to resolve latest release. No published release exists on the repo. Did you mean to attempt to get latest from release?'
       )
     );
   }
