@@ -18,7 +18,7 @@ inputs:
 
   list-delimiter:
     description: Separate work items with delimiter
-    required: false
+    required: true
     default: |
       ,
 

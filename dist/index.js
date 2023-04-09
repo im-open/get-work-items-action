@@ -8512,7 +8512,7 @@ ${patterns.join("\n")}
         console.info(`Set env var: ${name} = ${value}`);
       });
     }
-    core5.notice(`Identified work items: ${resultList}`);
+    core5.notice(`Identified work items: ${workItems.join(", ")}`);
   });
 }
 run().catch((error) => {

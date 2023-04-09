@@ -140,7 +140,7 @@ async function run() {
     });
   }
 
-  core.notice(`Identified work items: ${resultList}`);
+  core.notice(`Identified work items: ${workItems.join(', ')}`);
 }
 
 run()
