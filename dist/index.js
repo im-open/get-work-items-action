@@ -8413,10 +8413,10 @@ if (token)
 var contextInput = core5.getInput("context");
 var referenceInput = core5.getInput("reference");
 var fallBackToWorkflowContext = core5.getBooleanInput("fallback-to-workflow-context");
-var patternsInput = core5.getMultilineInput("patterns", { trimWhitespace: true });
+var patternsInput = core5.getMultilineInput("patterns", { trimWhitespace: true, required: true });
 var resolverPrefixInputs = core5.getMultilineInput("resolve-prefixes", { trimWhitespace: true });
 var filterByResolvedKeyword = core5.getBooleanInput("only-resolved");
-var listDelimiter = core5.getInput("list-delimiter");
+var listDelimiter = core5.getInput("list-delimiter", { trimWhitespace: true, required: true });
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
 var overrideMissingWorkItemLabelInputs = core5.getMultilineInput("fail-on-missing-except-for-labels", { trimWhitespace: true }).map((label) => label.toLowerCase());
@@ -8490,14 +8490,29 @@ ${patterns.join("\n")}
     core5.setOutput("result", result);
     core5.notice(`Identified work items: ${Array.isArray(result) ? result.join(", ") : result}`);
     const primaryWorkItem = workItems[0];
-    core5.setOutput("primary", primaryWorkItem);
-    core5.info(`Set output var: primary = ${primaryWorkItem}`);
+    const resultList = workItems.join(listDelimiter);
+    const resultListMarkdown = workItems.map((x) => `- ${x}`).join("\n");
+    Object.entries({
+      primary: primaryWorkItem,
+      result: workItems,
+      "result-list": resultList,
+      "result-markdown": resultListMarkdown
+    }).forEach(([name, value]) => {
+      core5.setOutput(name, value);
+      console.info(`Set output var: ${name} = ${value}`);
+    });
     if (createEnvVariable) {
-      core5.exportVariable("PRIMARY_WORK_ITEM", primaryWorkItem);
-      core5.info(`Set env var: PRIMARY_WORK_ITEM = ${primaryWorkItem}`);
-      core5.exportVariable("WORK_ITEM_RESULTS", result);
-      core5.info(`Set env var: WORK_ITEM_RESULTS = ${result}`);
+      Object.entries({
+        PRIMARY_WORK_ITEM: primaryWorkItem,
+        WORK_ITEM_RESULTS: workItems,
+        WORK_ITEM_RESULT_LIST: resultList,
+        WORK_ITEM_RESULT_MARKDOWN: resultListMarkdown
+      }).forEach(([name, value]) => {
+        core5.exportVariable(name, value);
+        console.info(`Set env var: ${name} = ${value}`);
+      });
     }
+    core5.notice(`Identified work items: ${resultList}`);
   });
 }
 run().catch((error) => {

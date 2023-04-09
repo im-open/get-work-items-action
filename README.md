@@ -60,7 +60,7 @@ You may mark work items as resolved by adding one of the keyword prefixes (simil
 | ----------------------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `context`                           | false       |                     | Identify work items in context input instead of the current PR or release context.                                                                                                                                  |
 | `patterns`                          | false       | `\b[a-zA-Z]+-\d+\b` | Expressions used in identifying work items. ie. EN-1234                                                                                                                                                             |
-| `list-delimiter`                    | false       |                     | Separate work items with this delimiter instead of returning a JSON array.                                                                                                                                          |
+| `list-delimiter`                    | false       |                     | Separate work items with this delimiter                                                                                                                                                                             |
 | `include-commits`                   | false       | `false`             | Include searching for work items in commits found within the PR or release. Pulls up to 100 commits.<br/>If a branch, tag or sha is used instead, will look within commits even if this variable is set to `false`. |
 | `reference`                         | false       |                     | Release, tag, branch or sha to search for work items. You can also pass the fully-formed ref from `github.ref` context. If not used, defaults to the current workflows context.                                     |
 | `fallback-to-workflow-context`      | false       | `false`             | If reference is empty, fallback to workflow's context                                                                                                                                                               |
@@ -75,11 +75,13 @@ You may mark work items as resolved by adding one of the keyword prefixes (simil
 
 ## Outputs
 
-| Output    | Description                                       |
-| --------- | ------------------------------------------------- |
-| `found`   | `true` or `false` if work items were found        |
-| `result`  | List of all work items ordered by priority.       |
-| `primary` | Highest [prioritized](#prioritization) work item. |
+| Output            | Description                                             |
+| ----------------- | ------------------------------------------------------- |
+| `found`           | `true` or `false` if work items were found              |
+| `primary`         | Highest [prioritized](#prioritization) work item.       |
+| `result`          | JSON array of all work items ordered by priority.       |
+| `result-list`     | List of all work items ordered by priority.             |
+| `result-markdown` | List of all work items ordered by priority in markdown. |
 
 ## Usage Examples
 
@@ -106,9 +108,6 @@ jobs:
         outputs.primary = 'WE-1234'
         outputs.result = '["WE-1234", "WE-2222"]'
         # Notice the order and WE-8888 was not identified
-
-        # The result output can also be a delimited list instead of a serialized JSON array.
-        # Convenient when adding work items to a release description
 ```
 
 > See workflow automated test for more examples

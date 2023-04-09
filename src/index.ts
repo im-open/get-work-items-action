@@ -15,10 +15,10 @@ const contextInput = core.getInput('context');
 const referenceInput = core.getInput('reference');
 const fallBackToWorkflowContext = core.getBooleanInput('fallback-to-workflow-context');
 
-const patternsInput = core.getMultilineInput('patterns', { trimWhitespace: true });
+const patternsInput = core.getMultilineInput('patterns', { trimWhitespace: true, required: true });
 const resolverPrefixInputs = core.getMultilineInput('resolve-prefixes', { trimWhitespace: true });
 const filterByResolvedKeyword = core.getBooleanInput('only-resolved');
-const listDelimiter = core.getInput('list-delimiter');
+const listDelimiter = core.getInput('list-delimiter', { trimWhitespace: true, required: true });
 
 const failOnError = core.getBooleanInput('fail-on-error');
 const failOnMissing = core.getBooleanInput('fail-on-missing');
@@ -115,16 +115,32 @@ async function run() {
   core.notice(`Identified work items: ${Array.isArray(result) ? result.join(', ') : result}`);
 
   const primaryWorkItem = workItems[0];
-  core.setOutput('primary', primaryWorkItem);
-  core.info(`Set output var: primary = ${primaryWorkItem}`);
+  const resultList = workItems.join(listDelimiter);
+  const resultListMarkdown = workItems.map(x => `- ${x}`).join('\n');
+
+  Object.entries({
+    primary: primaryWorkItem,
+    result: workItems,
+    'result-list': resultList,
+    'result-markdown': resultListMarkdown
+  }).forEach(([name, value]) => {
+    core.setOutput(name, value);
+    console.info(`Set output var: ${name} = ${value}`);
+  });
 
   if (createEnvVariable) {
-    core.exportVariable('PRIMARY_WORK_ITEM', primaryWorkItem);
-    core.info(`Set env var: PRIMARY_WORK_ITEM = ${primaryWorkItem}`);
-
-    core.exportVariable('WORK_ITEM_RESULTS', result);
-    core.info(`Set env var: WORK_ITEM_RESULTS = ${result}`);
+    Object.entries({
+      PRIMARY_WORK_ITEM: primaryWorkItem,
+      WORK_ITEM_RESULTS: workItems,
+      WORK_ITEM_RESULT_LIST: resultList,
+      WORK_ITEM_RESULT_MARKDOWN: resultListMarkdown
+    }).forEach(([name, value]) => {
+      core.exportVariable(name, value);
+      console.info(`Set env var: ${name} = ${value}`);
+    });
   }
+
+  core.notice(`Identified work items: ${resultList}`);
 }
 
 run()
