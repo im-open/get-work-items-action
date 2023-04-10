@@ -91,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get work items from PR
-        uses: im-open/get-work-items@v2
+        uses: im-open/get-work-items-action@v2
         with:
           # Don't have to include anything else unless you plan on including commits
           # If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
@@ -108,6 +108,18 @@ jobs:
         outputs.primary = 'WE-1234'
         outputs.result = '["WE-1234", "WE-2222"]'
         # Notice the order and WE-8888 was not identified
+
+        # The result output can also be a delimited list instead of a serialized JSON array.
+        # Convenient when adding work items to a release description
+        
+      - name: Comment on PR with work items ${{ env.PRIMARY_WORK_ITEM }}
+        if: github.event_name == 'pull_request' && env.WORK_ITEMS_FOUND == 'true'
+        uses: im-open/update-pr-comment@v1
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          comment-identifier: work-items
+          comment-content: |
+            Work items identified in PR: ${{ join(fromJSON(env.WORK_ITEM_RESULTS), ', ') }}
 ```
 
 > See workflow automated test for more examples
