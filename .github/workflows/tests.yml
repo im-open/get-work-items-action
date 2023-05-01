@@ -115,7 +115,7 @@ jobs:
           ${{ 
             steps.find-many-in-context.outputs.primary != 'ENIFP-1234'
             || steps.find-many-in-context.outputs.result != '["ENIFP-1234","WE-11111"]'
-            || steps.find-many-in-context.outputs.result-list != 'ENIFP-1234,WE-11111'
+            || steps.find-many-in-context.outputs.result-list != 'ENIFP-1234, WE-11111'
             || !startsWith(steps.find-many-in-context.outputs.result-markdown, '- ENIFP-1234')
             || !endsWith(steps.find-many-in-context.outputs.result-markdown, '- WE-11111')
           }}

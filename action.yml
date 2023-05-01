@@ -19,8 +19,7 @@ inputs:
   list-delimiter:
     description: Separate work items with delimiter
     required: true
-    default: |
-      , 
+    default: ', '
 
   create-env-variable:
     description: Create environment variable IDENTIFIED_WORK_ITEM with the primary work item
