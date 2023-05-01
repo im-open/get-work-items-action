@@ -60,7 +60,7 @@ You may mark work items as resolved by adding one of the keyword prefixes (simil
 | ----------------------------------- | ----------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `context`                           | false       |                     | Identify work items in context input instead of the current PR or release context.                                                                                                                                  |
 | `patterns`                          | false       | `\b[a-zA-Z]+-\d+\b` | Expressions used in identifying work items. ie. EN-1234                                                                                                                                                             |
-| `list-delimiter`                    | false       |                     | Separate work items with this delimiter                                                                                                                                                                             |
+| `list-delimiter`                    | false       | `, `                | Separate work items with this delimiter                                                                                                                                                                             |
 | `include-commits`                   | false       | `false`             | Include searching for work items in commits found within the PR or release. Pulls up to 100 commits.<br/>If a branch, tag or sha is used instead, will look within commits even if this variable is set to `false`. |
 | `reference`                         | false       |                     | Release, tag, branch or sha to search for work items. You can also pass the fully-formed ref from `github.ref` context. If not used, defaults to the current workflows context.                                     |
 | `fallback-to-workflow-context`      | false       | `false`             | If reference is empty, fallback to workflow's context                                                                                                                                                               |
@@ -91,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get work items from PR
-        uses: im-open/get-work-items-action@v3
+        uses: im-open/get-work-items-action@v2
         with:
           # Don't have to include anything else unless you plan on including commits
           # If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
@@ -119,7 +119,7 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           comment-identifier: work-items
           comment-content: |
-            Work items identified in PR: ${{ join(fromJSON(env.WORK_ITEM_RESULTS), ', ') }}
+            Work items identified in PR: ${{ env.WORK_ITEM_RESULT_LIST }}
 ```
 
 > See workflow automated test for more examples
