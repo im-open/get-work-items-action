@@ -110,10 +110,7 @@ async function run() {
     return;
   }
 
-  const result = 
-      ? workItems.join(listDelimiter) : workItems;
-  core.setOutput('result', result);
-  core.notice(`Identified work items: ${Array.isArray(result) ? result.join(', ') : result}`);
+  core.notice(`Identified work items: ${workItems.join(', ')}`);
 
   const primaryWorkItem = workItems[0];
   const resultList = workItems.join(listDelimiter);
