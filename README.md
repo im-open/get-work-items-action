@@ -91,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get work items from PR
-        uses: im-open/get-work-items-action@v2
+        uses: im-open/get-work-items-action@v3
         with:
           # Don't have to include anything else unless you plan on including commits
           # If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
