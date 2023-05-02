@@ -8416,7 +8416,7 @@ var fallBackToWorkflowContext = core5.getBooleanInput("fallback-to-workflow-cont
 var patternsInput = core5.getMultilineInput("patterns", { trimWhitespace: true, required: true });
 var resolverPrefixInputs = core5.getMultilineInput("resolve-prefixes", { trimWhitespace: true });
 var filterByResolvedKeyword = core5.getBooleanInput("only-resolved");
-var listDelimiter = core5.getInput("list-delimiter", { trimWhitespace: true, required: true });
+var listDelimiter = core5.getInput("list-delimiter", { trimWhitespace: false, required: true });
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
 var overrideMissingWorkItemLabelInputs = core5.getMultilineInput("fail-on-missing-except-for-labels", { trimWhitespace: true }).map((label) => label.toLowerCase());
@@ -8486,9 +8486,7 @@ ${patterns.join("\n")}
       failOnMissing && !hasOverrideMissingLabels ? core5.setFailed(message) : core5.warning(message);
       return;
     }
-    const result = listDelimiter ? workItems.join(listDelimiter) : workItems;
-    core5.setOutput("result", result);
-    core5.notice(`Identified work items: ${Array.isArray(result) ? result.join(", ") : result}`);
+    core5.notice(`Identified work items: ${workItems.join(", ")}`);
     const primaryWorkItem = workItems[0];
     const resultList = workItems.join(listDelimiter);
     const resultListMarkdown = workItems.map((x) => `- ${x}`).join("\n");

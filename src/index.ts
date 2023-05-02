@@ -18,7 +18,7 @@ const fallBackToWorkflowContext = core.getBooleanInput('fallback-to-workflow-con
 const patternsInput = core.getMultilineInput('patterns', { trimWhitespace: true, required: true });
 const resolverPrefixInputs = core.getMultilineInput('resolve-prefixes', { trimWhitespace: true });
 const filterByResolvedKeyword = core.getBooleanInput('only-resolved');
-const listDelimiter = core.getInput('list-delimiter', { trimWhitespace: true, required: true });
+const listDelimiter = core.getInput('list-delimiter', { trimWhitespace: false, required: true });
 
 const failOnError = core.getBooleanInput('fail-on-error');
 const failOnMissing = core.getBooleanInput('fail-on-missing');
@@ -110,9 +110,7 @@ async function run() {
     return;
   }
 
-  const result = listDelimiter ? workItems.join(listDelimiter) : workItems;
-  core.setOutput('result', result);
-  core.notice(`Identified work items: ${Array.isArray(result) ? result.join(', ') : result}`);
+  core.notice(`Identified work items: ${workItems.join(', ')}`);
 
   const primaryWorkItem = workItems[0];
   const resultList = workItems.join(listDelimiter);
