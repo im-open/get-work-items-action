@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.21",
-    "@babel/preset-env": "^7.21",
+    "@babel/preset-env": "^7.22",
     "@babel/preset-typescript": "^7.21",
     "@octokit/webhooks-definitions": "^3.67.3",
     "@tsconfig/recommended": "^1.0.2",
