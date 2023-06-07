@@ -137,8 +137,6 @@ async function run() {
       console.info(`Set env var: ${name} = ${value}`);
     });
   }
-
-  core.notice(`Identified work items: ${workItems.join(', ')}`);
 }
 
 run()
