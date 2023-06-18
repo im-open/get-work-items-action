@@ -21,8 +21,8 @@ inputs:
     required: true
     default: ', '
 
-  create-env-variable:
-    description: Create environment variable IDENTIFIED_WORK_ITEM with the primary work item
+  create-env-variables:
+    description: Create environment variables with output
     required: false
     default: 'false'
 

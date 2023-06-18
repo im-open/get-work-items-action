@@ -56,7 +56,7 @@ jobs:
           only-resolved: false
           context: This is a test with ENIFP-1234, to see if it finds the work
             item and removes its duplicates ENIFP-1234.
-          create-env-variable: true
+          create-env-variables: true
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-context.outputs) }}"
 
@@ -81,7 +81,7 @@ jobs:
         uses: ./
         with:
           include-pr: false
-          create-env-variable: true
+          create-env-variables: true
           context: |
             This is a test with resolved ENIFP-1234, to see if it finds the work 
             item and removes its duplicates closes ENIFP-1234.
