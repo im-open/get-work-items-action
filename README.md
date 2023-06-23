@@ -103,7 +103,7 @@ jobs:
         # Step variables
         env.PRIMARY_WORK_ITEM = WE-1234
         env.WORK_ITEM_RESULT_LIST = WE-1234, WE-2222
-        env.WORK_ITEM_RESULTS = ["WE-1234", "WE-2222"]
+        env.WORK_ITEM_RESULT = ["WE-1234", "WE-2222"]
         env.WORK_ITEM_RESULT_MARKDOWN = - WE-1234\n- WE-2222
         env.WORK_ITEMS_FOUND = true
 

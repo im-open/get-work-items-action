@@ -8381,7 +8381,7 @@ ${patterns.join("\n")}
   if (createEnvVariable) {
     Object.entries({
       PRIMARY_WORK_ITEM: primaryWorkItem,
-      WORK_ITEM_RESULTS: workItems,
+      WORK_ITEM_RESULT: workItems,
       WORK_ITEM_RESULT_LIST: resultList,
       WORK_ITEM_RESULT_MARKDOWN: resultListMarkdown
     }).forEach(([name, value]) => {
