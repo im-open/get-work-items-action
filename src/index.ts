@@ -27,7 +27,7 @@ const overrideMissingWorkItemLabelInputs = core
   .getMultilineInput('fail-on-missing-except-for-labels', { trimWhitespace: true })
   .map(label => label.toLowerCase());
 
-const createEnvVariable = core.getBooleanInput('create-env-variable');
+const createEnvVariable = core.getBooleanInput('create-env-variables');
 
 // ------------
 
@@ -129,7 +129,7 @@ async function run() {
   if (createEnvVariable) {
     Object.entries({
       PRIMARY_WORK_ITEM: primaryWorkItem,
-      WORK_ITEM_RESULTS: workItems,
+      WORK_ITEM_RESULT: workItems,
       WORK_ITEM_RESULT_LIST: resultList,
       WORK_ITEM_RESULT_MARKDOWN: resultListMarkdown
     }).forEach(([name, value]) => {

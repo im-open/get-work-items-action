@@ -65,7 +65,7 @@ You may mark work items as resolved by adding one of the keyword prefixes (simil
 | `reference`                         | false       |                     | Release, tag, branch or sha to search for work items. You can also pass the fully-formed ref from `github.ref` context. If not used, defaults to the current workflows context.                                     |
 | `fallback-to-workflow-context`      | false       | `false`             | If reference is empty, fallback to workflow's context.                                                                                                                                                              |
 | `github-token`                      | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts.                                                                                                            |
-| `create-env-variable`               | false       | `false`             | Create environment variable `PRIMARY_WORK_ITEM` with the primary work item.                                                                                                                                         |
+| `create-env-variables`              | false       | `false`             | Create environment variables with output.                                                                                                                                                                           |
 | `only-resolved`                     | false       | `true`              | Identify work items that are prefixed with a [resolve keyword](#resolved).                                                                                                                                          |
 | `fail-on-missing-except-for-labels` | false       | `non-production`    | When `fail-on-missing` enabled, ignore when one of these labels are present on the PR.                                                                                                                              |
 | `fail-on-missing`                   | false       | `false`             | Fail if no work items are found.                                                                                                                                                                                    |
@@ -91,27 +91,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Get work items from PR
-        uses: im-open/get-work-items-action@v3
+        uses: im-open/get-work-items-action@v4
         with:
           # Don't have to include anything else unless you plan on including commits
           # If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
-          create-env-variable: true
+          create-env-variables: true
 
         # PR has a title: 'WE-1234: PR Title Example'
         # PR has a description: 'Resolved WE-2222 but still working on WE-8888'
 
         # Step variables
-        env.PRIMARY_WORK_ITEM = 'WE-1234'
-        env.WORK_ITEM_RESULTS = '["WE-1234", "WE-2222"]'
-        env.WORK_ITEMS_FOUND = 'true'
+        env.PRIMARY_WORK_ITEM = WE-1234
+        env.WORK_ITEM_RESULT_LIST = WE-1234, WE-2222
+        env.WORK_ITEM_RESULT = ["WE-1234", "WE-2222"]
+        env.WORK_ITEM_RESULT_MARKDOWN = - WE-1234\n- WE-2222
+        env.WORK_ITEMS_FOUND = true
 
-        outputs.primary = 'WE-1234'
-        outputs.result = '["WE-1234", "WE-2222"]'
+        outputs.primary = WE-1234
+        outputs.result = ["WE-1234", "WE-2222"]
         # Notice the order and WE-8888 was not identified
 
         # The result output can also be a delimited list instead of a serialized JSON array.
         # Convenient when adding work items to a release description
-        
+
       - name: Comment on PR with work items ${{ env.PRIMARY_WORK_ITEM }}
         if: github.event_name == 'pull_request' && env.WORK_ITEMS_FOUND == 'true'
         uses: im-open/update-pr-comment@v1

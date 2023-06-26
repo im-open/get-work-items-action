@@ -1,27 +1,10 @@
 "use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
-var __defProps = Object.defineProperties;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
 var __getOwnPropNames = Object.getOwnPropertyNames;
-var __getOwnPropSymbols = Object.getOwnPropertySymbols;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __propIsEnum = Object.prototype.propertyIsEnumerable;
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-var __spreadValues = (a, b) => {
-  for (var prop in b ||= {})
-    if (__hasOwnProp.call(b, prop))
-      __defNormalProp(a, prop, b[prop]);
-  if (__getOwnPropSymbols)
-    for (var prop of __getOwnPropSymbols(b)) {
-      if (__propIsEnum.call(b, prop))
-        __defNormalProp(a, prop, b[prop]);
-    }
-  return a;
-};
-var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
 var __esm = (fn, res) => function __init() {
   return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
 };
@@ -49,53 +32,6 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
-var __accessCheck = (obj, member, msg) => {
-  if (!member.has(obj))
-    throw TypeError("Cannot " + msg);
-};
-var __privateGet = (obj, member, getter) => {
-  __accessCheck(obj, member, "read from private field");
-  return getter ? getter.call(obj) : member.get(obj);
-};
-var __privateAdd = (obj, member, value) => {
-  if (member.has(obj))
-    throw TypeError("Cannot add the same private member more than once");
-  member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
-};
-var __privateSet = (obj, member, value, setter) => {
-  __accessCheck(obj, member, "write to private field");
-  setter ? setter.call(obj, value) : member.set(obj, value);
-  return value;
-};
-var __async = (__this, __arguments, generator) => {
-  return new Promise((resolve, reject) => {
-    var fulfilled = (value) => {
-      try {
-        step(generator.next(value));
-      } catch (e) {
-        reject(e);
-      }
-    };
-    var rejected = (value) => {
-      try {
-        step(generator.throw(value));
-      } catch (e) {
-        reject(e);
-      }
-    };
-    var step = (x) => x.done ? resolve(x.value) : Promise.resolve(x.value).then(fulfilled, rejected);
-    step((generator = generator.apply(__this, __arguments)).next());
-  });
-};
-var __forAwait = (obj, it, method) => {
-  it = obj[Symbol.asyncIterator];
-  method = (key, fn) => (fn = obj[key]) && (it[key] = (arg) => new Promise((resolve, reject, done) => {
-    arg = fn.call(obj, arg);
-    done = arg.done;
-    return Promise.resolve(arg.value).then((value) => resolve({ value, done }), reject);
-  }));
-  return it ? it.call(obj) : (obj = obj[Symbol.iterator](), it = {}, method("next"), method("return"), it);
-};
 
 // node_modules/@actions/core/lib/utils.js
 var require_utils = __commonJS({
@@ -1040,12 +976,12 @@ var require_lib = __commonJS({
     var RetryableHttpVerbs = ["OPTIONS", "GET", "DELETE", "HEAD"];
     var ExponentialBackoffCeiling = 10;
     var ExponentialBackoffTimeSlice = 5;
-    var HttpClientError = class extends Error {
+    var HttpClientError = class _HttpClientError extends Error {
       constructor(message, statusCode) {
         super(message);
         this.name = "HttpClientError";
         this.statusCode = statusCode;
-        Object.setPrototypeOf(this, HttpClientError.prototype);
+        Object.setPrototypeOf(this, _HttpClientError.prototype);
       }
     };
     exports.HttpClientError = HttpClientError;
@@ -1636,13 +1572,13 @@ var require_oidc_utils = __commonJS({
     var http_client_1 = require_lib();
     var auth_1 = require_auth();
     var core_1 = require_core();
-    var OidcClient = class {
+    var OidcClient = class _OidcClient {
       static createHttpClient(allowRetry = true, maxRetry = 10) {
         const requestOptions = {
           allowRetries: allowRetry,
           maxRetries: maxRetry
         };
-        return new http_client_1.HttpClient("actions/oidc-client", [new auth_1.BearerCredentialHandler(OidcClient.getRequestToken())], requestOptions);
+        return new http_client_1.HttpClient("actions/oidc-client", [new auth_1.BearerCredentialHandler(_OidcClient.getRequestToken())], requestOptions);
       }
       static getRequestToken() {
         const token2 = process.env["ACTIONS_ID_TOKEN_REQUEST_TOKEN"];
@@ -1661,7 +1597,7 @@ var require_oidc_utils = __commonJS({
       static getCall(id_token_url) {
         var _a;
         return __awaiter(this, void 0, void 0, function* () {
-          const httpclient = OidcClient.createHttpClient();
+          const httpclient = _OidcClient.createHttpClient();
           const res = yield httpclient.getJson(id_token_url).catch((error) => {
             throw new Error(`Failed to get ID Token. 
  
@@ -1679,13 +1615,13 @@ var require_oidc_utils = __commonJS({
       static getIDToken(audience) {
         return __awaiter(this, void 0, void 0, function* () {
           try {
-            let id_token_url = OidcClient.getIDTokenUrl();
+            let id_token_url = _OidcClient.getIDTokenUrl();
             if (audience) {
               const encodedAudience = encodeURIComponent(audience);
               id_token_url = `${id_token_url}&audience=${encodedAudience}`;
             }
             core_1.debug(`ID token url is ${id_token_url}`);
-            const id_token = yield OidcClient.getCall(id_token_url);
+            const id_token = yield _OidcClient.getCall(id_token_url);
             core_1.setSecret(id_token);
             return id_token;
           } catch (error) {
@@ -4659,7 +4595,7 @@ var require_lib3 = __commonJS({
     var Readable = Stream.Readable;
     var BUFFER = Symbol("buffer");
     var TYPE = Symbol("type");
-    var Blob = class {
+    var Blob = class _Blob {
       constructor() {
         this[TYPE] = "";
         const blobParts = arguments[0];
@@ -4678,7 +4614,7 @@ var require_lib3 = __commonJS({
               buffer = Buffer.from(element.buffer, element.byteOffset, element.byteLength);
             } else if (element instanceof ArrayBuffer) {
               buffer = Buffer.from(element);
-            } else if (element instanceof Blob) {
+            } else if (element instanceof _Blob) {
               buffer = element[BUFFER];
             } else {
               buffer = Buffer.from(typeof element === "string" ? element : String(element));
@@ -4740,7 +4676,7 @@ var require_lib3 = __commonJS({
         const span = Math.max(relativeEnd - relativeStart, 0);
         const buffer = this[BUFFER];
         const slicedBuffer = buffer.slice(relativeStart, relativeStart + span);
-        const blob = new Blob([], { type: arguments[2] });
+        const blob = new _Blob([], { type: arguments[2] });
         blob[BUFFER] = slicedBuffer;
         return blob;
       }
@@ -5117,7 +5053,7 @@ var require_lib3 = __commonJS({
       return void 0;
     }
     var MAP = Symbol("map");
-    var Headers = class {
+    var Headers = class _Headers {
       /**
        * Headers class
        *
@@ -5127,7 +5063,7 @@ var require_lib3 = __commonJS({
       constructor() {
         let init = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : void 0;
         this[MAP] = /* @__PURE__ */ Object.create(null);
-        if (init instanceof Headers) {
+        if (init instanceof _Headers) {
           const rawHeaders = init.raw();
           const headerNames = Object.keys(rawHeaders);
           for (const headerName of headerNames) {
@@ -5396,7 +5332,7 @@ var require_lib3 = __commonJS({
     }
     var INTERNALS$1 = Symbol("Response internals");
     var STATUS_CODES = http.STATUS_CODES;
-    var Response = class {
+    var Response = class _Response {
       constructor() {
         let body = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : null;
         let opts = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
@@ -5444,7 +5380,7 @@ var require_lib3 = __commonJS({
        * @return  Response
        */
       clone() {
-        return new Response(clone(this), {
+        return new _Response(clone(this), {
           url: this.url,
           status: this.status,
           statusText: this.statusText,
@@ -5488,7 +5424,7 @@ var require_lib3 = __commonJS({
       const proto = signal && typeof signal === "object" && Object.getPrototypeOf(signal);
       return !!(proto && proto.constructor.name === "AbortSignal");
     }
-    var Request = class {
+    var Request = class _Request {
       constructor(input) {
         let init = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {};
         let parsedURL;
@@ -5558,7 +5494,7 @@ var require_lib3 = __commonJS({
        * @return  Request
        */
       clone() {
-        return new Request(this);
+        return new _Request(this);
       }
     };
     Body.mixIn(Request.prototype);
@@ -7711,9 +7647,8 @@ function identifyWorkItemsInContext(context5, expressions) {
   if (!expressions)
     throw new TypeError("Missing pattern");
   const matches = expressions.reduce((accumulator, expression) => {
-    var _a, _b;
-    for (const match of (_a = context5 == null ? void 0 : context5.matchAll(expression)) != null ? _a : []) {
-      const { item } = (_b = match.groups) != null ? _b : {};
+    for (const match of context5?.matchAll(expression) ?? []) {
+      const { item } = match.groups ?? {};
       core.debug(`Work item matches: ${JSON.stringify(match, void 0)}`);
       accumulator.push(item);
     }
@@ -7760,20 +7695,22 @@ var referenceTypeMapper = {
 };
 var referenceTypeMapperEntries = Object.entries(referenceTypeMapper);
 function toUndefinedIfEmptyString(value) {
-  return (value == null ? void 0 : value.trim()) ? value == null ? void 0 : value.trim() : void 0;
+  return value?.trim() ? value?.trim() : void 0;
 }
 function parsePullNumberFromShortReference(reference) {
-  var _a, _b;
-  const pullNumber = (_b = (_a = reference == null ? void 0 : reference.match(new RegExp("^(?<number>\\d+)\\/merge", "i"))) == null ? void 0 : _a.groups) == null ? void 0 : _b.number;
+  const pullNumber = reference?.match(/^(?<number>\d+)\/merge/i)?.groups?.number;
   return pullNumber ? parseInt(pullNumber) : void 0;
 }
-var _sha;
-var _GitReference = class {
+var GitReference = class _GitReference {
+  raw;
+  type;
+  short;
+  ref;
+  #sha;
   constructor(type, value) {
-    __privateAdd(this, _sha, void 0);
     if (!type)
       throw new TypeError("Type is missing");
-    const sanitized = (value == null ? void 0 : value.trim()) || "";
+    const sanitized = value?.trim() || "";
     const short = _GitReference.parseShort(sanitized);
     const typeFromValue = _GitReference.parseType(sanitized);
     if (typeFromValue !== "unknown" /* unknown */ && type === "unknown" /* unknown */) {
@@ -7785,7 +7722,7 @@ var _GitReference = class {
     this.short = short;
     this.raw = sanitized;
     if (type === "sha" /* sha */) {
-      __privateSet(this, _sha, sanitized);
+      this.#sha = sanitized;
     }
     const prefix = referenceTypeMapper[type];
     if (!prefix || !short)
@@ -7793,10 +7730,10 @@ var _GitReference = class {
     this.ref = `${prefix}${short}`;
   }
   get value() {
-    return this.ref || __privateGet(this, _sha) || this.short || "";
+    return this.ref || this.#sha || this.short || "";
   }
   get sha() {
-    return __privateGet(this, _sha);
+    return this.#sha;
   }
   isSame(reference) {
     if (this.isEmptyOrUnknown || reference.isEmptyOrUnknown)
@@ -7810,13 +7747,13 @@ var _GitReference = class {
   validate(sha) {
     if (this.isEmptyOrUnknown)
       throw new Error("Cannot validate when type is unknown");
-    if (__privateGet(this, _sha))
+    if (this.#sha)
       throw new Error("Sha is already set");
-    __privateSet(this, _sha, toUndefinedIfEmptyString(sha));
+    this.#sha = toUndefinedIfEmptyString(sha);
     return this;
   }
   get isValidated() {
-    return this.isKnown && !!__privateGet(this, _sha);
+    return this.isKnown && !!this.#sha;
   }
   get isFullyQualified() {
     return !!this.ref;
@@ -7843,13 +7780,14 @@ var _GitReference = class {
     return !this.isUnknown;
   }
   toString() {
-    return `${this.type}:${this.ref || this.short || __privateGet(this, _sha) || "{empty}"}`;
+    return `${this.type}:${this.ref || this.short || this.#sha || "{empty}"}`;
   }
   toJSON() {
-    return __spreadProps(__spreadValues({}, this), {
-      sha: __privateGet(this, _sha),
+    return {
+      ...this,
+      sha: this.#sha,
       isValidated: this.isValidated
-    });
+    };
   }
   static parseShort(raw) {
     if (!raw)
@@ -7857,7 +7795,7 @@ var _GitReference = class {
     return raw.trim().replace(REFS_PREFIXES_EXPRESSION, "");
   }
   static parseType(raw) {
-    const sanitized = raw == null ? void 0 : raw.trim();
+    const sanitized = raw?.trim();
     if (!sanitized)
       return "unknown" /* unknown */;
     for (const [type, prefix] of referenceTypeMapperEntries) {
@@ -7883,33 +7821,31 @@ var _GitReference = class {
     return new EmptyGitReference();
   }
   static Unknown(value) {
-    if (!(value == null ? void 0 : value.trim()))
+    if (!value?.trim())
       return _GitReference.Empty();
     return new UnknownGitReference(value);
   }
   static Sha(value) {
-    if (!(value == null ? void 0 : value.trim()))
+    if (!value?.trim())
       return _GitReference.Empty();
     return new _GitReference("sha" /* sha */, value);
   }
   static Tag(value) {
-    if (!(value == null ? void 0 : value.trim()))
+    if (!value?.trim())
       return _GitReference.Empty();
     return new _GitReference("tag" /* tag */, value);
   }
   static Branch(value) {
-    if (!(value == null ? void 0 : value.trim()))
+    if (!value?.trim())
       return _GitReference.Empty();
     return new _GitReference("branch" /* branch */, value);
   }
   static PullRequest(pullNumber, value) {
-    if (!(value == null ? void 0 : value.trim()))
+    if (!value?.trim())
       return _GitReference.Empty();
     return new PullRequestReference(pullNumber, value);
   }
 };
-var GitReference = _GitReference;
-_sha = new WeakMap();
 var EmptyGitReference = class extends GitReference {
   constructor() {
     super("unknown" /* unknown */, "");
@@ -7921,6 +7857,7 @@ var UnknownGitReference = class extends GitReference {
   }
 };
 var PullRequestReference = class extends GitReference {
+  pullNumber;
   constructor(pullNumber, value) {
     super("pr" /* pr */, value);
     this.pullNumber = pullNumber;
@@ -7931,326 +7868,282 @@ var PullRequestReference = class extends GitReference {
 };
 
 // src/github-api.ts
-function getTagReference(octokit, tag) {
-  return __async(this, null, function* () {
-    const result = yield getRef(octokit, `tags/${tag}`);
-    return result ? GitReference.Tag(result.ref).validate(result.object.sha) : null;
-  });
+async function getTagReference(octokit, tag) {
+  const result = await getRef(octokit, `tags/${tag}`);
+  return result ? GitReference.Tag(result.ref).validate(result.object.sha) : null;
 }
-function getBranchReference(octokit, branch) {
-  return __async(this, null, function* () {
-    const result = yield getRef(octokit, `heads/${branch}`);
-    return result ? GitReference.Branch(result.ref).validate(result.object.sha) : null;
-  });
+async function getBranchReference(octokit, branch) {
+  const result = await getRef(octokit, `heads/${branch}`);
+  return result ? GitReference.Branch(result.ref).validate(result.object.sha) : null;
 }
-function getRef(octokit, ref) {
-  return __async(this, null, function* () {
-    if (!ref)
-      throw new TypeError("Reference is empty");
-    try {
-      const { data: foundRef } = yield octokit.rest.git.getRef(__spreadProps(__spreadValues({}, github2.context.repo), {
-        ref
-      }));
-      return foundRef;
-    } catch (e) {
-      if (e.status === 404) {
-        core2.debug(`Reference not found [${ref}]`);
-        return null;
-      }
-      throw new Error(`Retrieving reference [${ref}] failed with the following error: ${e}`);
+async function getRef(octokit, ref) {
+  if (!ref)
+    throw new TypeError("Reference is empty");
+  try {
+    const { data: foundRef } = await octokit.rest.git.getRef({
+      ...github2.context.repo,
+      ref
+    });
+    return foundRef;
+  } catch (e) {
+    if (e.status === 404) {
+      core2.debug(`Reference not found [${ref}]`);
+      return null;
     }
-  });
+    throw new Error(`Retrieving reference [${ref}] failed with the following error: ${e}`);
+  }
 }
-function getRelease(octokit, reference) {
-  return __async(this, null, function* () {
-    if (!(reference == null ? void 0 : reference.short))
-      throw new TypeError("Tag is empty");
-    try {
-      const { data: release } = yield octokit.rest.repos.getReleaseByTag(__spreadProps(__spreadValues({}, github2.context.repo), {
-        tag: reference.short
-      }));
-      return {
-        name: release.name,
-        body: release.body,
-        isDraft: release.draft,
-        isPreRelease: release.prerelease
-      };
-    } catch (e) {
-      if (e.status === 404) {
-        core2.debug(`Release not found with tag [${reference.short}]`);
-        return null;
-      }
-      throw new Error(
-        `Retrieving release by tag [${reference.short}] failed with the following error: ${e}`
-      );
+async function getRelease(octokit, reference) {
+  if (!reference?.short)
+    throw new TypeError("Tag is empty");
+  try {
+    const { data: release } = await octokit.rest.repos.getReleaseByTag({
+      ...github2.context.repo,
+      tag: reference.short
+    });
+    return {
+      name: release.name,
+      body: release.body,
+      isDraft: release.draft,
+      isPreRelease: release.prerelease
+    };
+  } catch (e) {
+    if (e.status === 404) {
+      core2.debug(`Release not found with tag [${reference.short}]`);
+      return null;
     }
-  });
+    throw new Error(
+      `Retrieving release by tag [${reference.short}] failed with the following error: ${e}`
+    );
+  }
 }
-function getLatestReleaseReference(octokit) {
-  return __async(this, null, function* () {
-    const repoFullName = `${github2.context.repo.owner}/${github2.context.repo.repo}`;
-    try {
-      const { data: release } = yield octokit.rest.repos.getLatestRelease(github2.context.repo);
-      return GitReference.Tag(release.tag_name);
-    } catch (e) {
-      if (e.status === 404) {
-        core2.debug(`No latest release found from [${repoFullName}]`);
-        return null;
-      }
-      throw new Error(
-        `Retrieving latest release from [${repoFullName}] failed with the following error: ${e}`
-      );
+async function getLatestReleaseReference(octokit) {
+  const repoFullName = `${github2.context.repo.owner}/${github2.context.repo.repo}`;
+  try {
+    const { data: release } = await octokit.rest.repos.getLatestRelease(github2.context.repo);
+    return GitReference.Tag(release.tag_name);
+  } catch (e) {
+    if (e.status === 404) {
+      core2.debug(`No latest release found from [${repoFullName}]`);
+      return null;
     }
-  });
+    throw new Error(
+      `Retrieving latest release from [${repoFullName}] failed with the following error: ${e}`
+    );
+  }
 }
-function getPullRequest(octokit, pullNumber) {
-  return __async(this, null, function* () {
-    if (!pullNumber)
-      throw new TypeError("Missing pull number");
-    try {
-      const { data: foundPR } = yield octokit.rest.pulls.get(__spreadProps(__spreadValues({}, github2.context.repo), {
-        pull_number: pullNumber
-      }));
-      return foundPR;
-    } catch (e) {
-      if (e.status === 404) {
-        core2.debug(`PR not found [${pullNumber}]`);
-        return null;
-      }
-      throw new Error(
-        `Retrieving PR by number [${pullNumber}] failed with the following error: ${e}`
-      );
+async function getPullRequest(octokit, pullNumber) {
+  if (!pullNumber)
+    throw new TypeError("Missing pull number");
+  try {
+    const { data: foundPR } = await octokit.rest.pulls.get({
+      ...github2.context.repo,
+      pull_number: pullNumber
+    });
+    return foundPR;
+  } catch (e) {
+    if (e.status === 404) {
+      core2.debug(`PR not found [${pullNumber}]`);
+      return null;
     }
-  });
+    throw new Error(
+      `Retrieving PR by number [${pullNumber}] failed with the following error: ${e}`
+    );
+  }
 }
-function getPullRequestFromSha(octokit, reference) {
-  return __async(this, null, function* () {
-    if (!(reference == null ? void 0 : reference.sha))
-      throw new TypeError("sha is empty");
-    try {
-      const { data } = yield octokit.rest.repos.listPullRequestsAssociatedWithCommit(__spreadProps(__spreadValues({}, github2.context.repo), {
-        commit_sha: reference.sha
-      }));
-      core2.debug(
-        `Pull requests found by sha [${reference.sha}]: ${JSON.stringify(data, void 0, 2)}`
-      );
-      if (data.length === 1) {
-        return data[0];
-      }
-      const pullRequestsOpen = data.filter((x) => x.state.toLowerCase() === "open");
-      if ((pullRequestsOpen == null ? void 0 : pullRequestsOpen.length) > 1) {
-        core2.warning(`Multiple PRs found by sha [${reference.sha}]. Unable to identify commits`);
-        return null;
-      }
-      return pullRequestsOpen[0];
-    } catch (e) {
-      if (e.status === 404) {
-        core2.debug(`Pull Requests not found using sha [${reference.sha}]`);
-        return null;
-      }
-      throw new Error(
-        `Retrieving pull requests using sha [${reference.sha}] failed with the following error: ${e}`
-      );
+async function getPullRequestFromSha(octokit, reference) {
+  if (!reference?.sha)
+    throw new TypeError("sha is empty");
+  try {
+    const { data } = await octokit.rest.repos.listPullRequestsAssociatedWithCommit({
+      ...github2.context.repo,
+      commit_sha: reference.sha
+    });
+    core2.debug(
+      `Pull requests found by sha [${reference.sha}]: ${JSON.stringify(data, void 0, 2)}`
+    );
+    if (data.length === 1) {
+      return data[0];
     }
-  });
+    const pullRequestsOpen = data.filter((x) => x.state.toLowerCase() === "open");
+    if (pullRequestsOpen?.length > 1) {
+      core2.warning(`Multiple PRs found by sha [${reference.sha}]. Unable to identify commits`);
+      return null;
+    }
+    return pullRequestsOpen[0];
+  } catch (e) {
+    if (e.status === 404) {
+      core2.debug(`Pull Requests not found using sha [${reference.sha}]`);
+      return null;
+    }
+    throw new Error(
+      `Retrieving pull requests using sha [${reference.sha}] failed with the following error: ${e}`
+    );
+  }
 }
-function hasCommit(octokit, sha) {
-  return __async(this, null, function* () {
-    if (!sha)
-      throw new TypeError("Missing sha");
-    try {
-      const { data: found } = yield octokit.rest.git.getCommit(__spreadProps(__spreadValues({}, github2.context.repo), {
-        commit_sha: sha
-      }));
-      return !!found;
-    } catch (e) {
-      if (e.status === 404) {
-        core2.debug(`Commit not found with sha [${sha}]`);
-        return false;
-      }
-      throw new Error(`Retrieving sha [${sha}] failed with the following error: ${e}`);
+async function hasCommit(octokit, sha) {
+  if (!sha)
+    throw new TypeError("Missing sha");
+  try {
+    const { data: found } = await octokit.rest.git.getCommit({
+      ...github2.context.repo,
+      commit_sha: sha
+    });
+    return !!found;
+  } catch (e) {
+    if (e.status === 404) {
+      core2.debug(`Commit not found with sha [${sha}]`);
+      return false;
     }
-  });
+    throw new Error(`Retrieving sha [${sha}] failed with the following error: ${e}`);
+  }
 }
-function getPRCommits(octokit, pullNumber) {
-  return __async(this, null, function* () {
-    if (!pullNumber)
-      throw new TypeError("Missing pull number");
-    const commits = [];
-    try {
-      const iterator = octokit.paginate.iterator(octokit.rest.pulls.listCommits, __spreadProps(__spreadValues({}, github2.context.repo), {
-        pull_number: pullNumber
-      }));
-      try {
-        for (var iter = __forAwait(iterator), more, temp, error; more = !(temp = yield iter.next()).done; more = false) {
-          const { data } = temp.value;
-          for (const { commit, sha } of data) {
-            commits.push({ message: commit.message, sha });
-          }
-        }
-      } catch (temp) {
-        error = [temp];
-      } finally {
-        try {
-          more && (temp = iter.return) && (yield temp.call(iter));
-        } finally {
-          if (error)
-            throw error[0];
-        }
+async function getPRCommits(octokit, pullNumber) {
+  if (!pullNumber)
+    throw new TypeError("Missing pull number");
+  const commits = [];
+  try {
+    const iterator = octokit.paginate.iterator(octokit.rest.pulls.listCommits, {
+      ...github2.context.repo,
+      pull_number: pullNumber
+    });
+    for await (const { data } of iterator) {
+      for (const { commit, sha } of data) {
+        commits.push({ message: commit.message, sha });
       }
-      return commits;
-    } catch (e) {
-      if (e.status === 404) {
-        core2.debug(`No commits found within PR [${pullNumber}]`);
-        return [];
-      }
-      throw new Error(
-        `Retrieving commits from PR [${pullNumber}] failed with the following error: ${e}`
-      );
     }
-  });
+    return commits;
+  } catch (e) {
+    if (e.status === 404) {
+      core2.debug(`No commits found within PR [${pullNumber}]`);
+      return [];
+    }
+    throw new Error(
+      `Retrieving commits from PR [${pullNumber}] failed with the following error: ${e}`
+    );
+  }
 }
-function getCommits(octokit, headLog, baseLog) {
-  return __async(this, null, function* () {
-    if (!headLog)
-      throw new TypeError("Missing head log");
-    if (!baseLog)
-      throw new TypeError("Missing base log");
-    const basehead = `${baseLog}...${headLog}`;
-    const commits = [];
-    try {
-      const iterator = octokit.paginate.iterator(octokit.rest.repos.compareCommitsWithBasehead, __spreadProps(__spreadValues({}, github2.context.repo), {
-        basehead
-      }));
-      try {
-        for (var iter = __forAwait(iterator), more, temp, error; more = !(temp = yield iter.next()).done; more = false) {
-          const { data } = temp.value;
-          for (const { commit, sha } of data.commits) {
-            commits.push({ message: commit.message, sha });
-          }
-        }
-      } catch (temp) {
-        error = [temp];
-      } finally {
-        try {
-          more && (temp = iter.return) && (yield temp.call(iter));
-        } finally {
-          if (error)
-            throw error[0];
-        }
+async function getCommits(octokit, headLog, baseLog) {
+  if (!headLog)
+    throw new TypeError("Missing head log");
+  if (!baseLog)
+    throw new TypeError("Missing base log");
+  const basehead = `${baseLog}...${headLog}`;
+  const commits = [];
+  try {
+    const iterator = octokit.paginate.iterator(octokit.rest.repos.compareCommitsWithBasehead, {
+      ...github2.context.repo,
+      basehead
+    });
+    for await (const { data } of iterator) {
+      for (const { commit, sha } of data.commits) {
+        commits.push({ message: commit.message, sha });
       }
-      return commits;
-    } catch (e) {
-      if (e.status === 404) {
-        console.warn(`No commits found with basehead [${basehead}]`);
-        return [];
-      }
-      throw new Error(`Retrieving commits [${basehead}] failed with the following error: ${e}`);
     }
-  });
+    return commits;
+  } catch (e) {
+    if (e.status === 404) {
+      console.warn(`No commits found with basehead [${basehead}]`);
+      return [];
+    }
+    throw new Error(`Retrieving commits [${basehead}] failed with the following error: ${e}`);
+  }
 }
 
 // src/utils.ts
 var core3 = __toESM(require_core());
-function validatePullRequest(octokit, pullNumber) {
-  return __async(this, null, function* () {
-    if (!pullNumber)
-      return null;
-    const pullRequest = yield getPullRequest(octokit, pullNumber);
-    if (!pullRequest)
-      return null;
-    return GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(pullRequest.head.sha);
-  });
+async function validatePullRequest(octokit, pullNumber) {
+  if (!pullNumber)
+    return null;
+  const pullRequest = await getPullRequest(octokit, pullNumber);
+  if (!pullRequest)
+    return null;
+  return GitReference.PullRequest(pullNumber, pullRequest.head.ref).validate(pullRequest.head.sha);
 }
-function validateReference(octokit, raw, force = false) {
-  return __async(this, null, function* () {
-    if (!raw)
-      return GitReference.Unknown();
-    const reference = raw instanceof GitReference ? raw : GitReference.parse(raw);
-    if (reference.isEmpty || !force && reference.isValidatedOrFullyQualified) {
-      return reference;
-    }
-    console.info(`Attempting to identify reference [${raw}]...`);
-    core3.debug(`Validating reference ${JSON.stringify(reference, void 0, 2)}`);
-    const prReference = reference instanceof PullRequestReference ? yield validatePullRequest(octokit, reference.pullNumber) : void 0;
-    if (prReference instanceof PullRequestReference) {
-      console.info(
-        `Reference verified as PR #${prReference.pullNumber} with branch [${prReference.short}]!`
-      );
-      return prReference;
-    }
-    const tagReference = reference.isUnknown || reference.isTag ? yield getTagReference(octokit, reference.short) : void 0;
-    if (tagReference == null ? void 0 : tagReference.isTag) {
-      console.info("Reference verified as tag!");
-      return tagReference;
-    }
-    console.info("Not identified as tag, attempting lookup as branch...");
-    const branchReference = reference.isUnknown || reference.isBranch ? yield getBranchReference(octokit, reference.short) : void 0;
-    const pullNumber = (branchReference == null ? void 0 : branchReference.isBranch) || reference.isUnknown ? parsePullNumberFromShortReference(reference.short) : void 0;
-    const prReferenceFromBranch = pullNumber ? yield validatePullRequest(octokit, pullNumber) : void 0;
-    if (prReferenceFromBranch instanceof PullRequestReference) {
-      console.info(
-        `Reference verified as PR #${prReferenceFromBranch.pullNumber} with branch [${prReferenceFromBranch.short}]!`
-      );
-      return prReferenceFromBranch;
-    }
-    if (branchReference == null ? void 0 : branchReference.isBranch) {
-      console.info("Reference verified as branch!");
-      return branchReference;
-    }
-    console.info("Not identified as branch, attempting lookup as a sha...");
-    if (!(yield hasCommit(octokit, reference.short))) {
-      console.warn("Unable to identify reference!");
-      return GitReference.Unknown(reference.short);
-    }
-    console.info("Reference verified as a sha!");
-    return GitReference.Sha(reference.short);
-  });
+async function validateReference(octokit, raw, force = false) {
+  if (!raw)
+    return GitReference.Unknown();
+  const reference = raw instanceof GitReference ? raw : GitReference.parse(raw);
+  if (reference.isEmpty || !force && reference.isValidatedOrFullyQualified) {
+    return reference;
+  }
+  console.info(`Attempting to identify reference [${raw}]...`);
+  core3.debug(`Validating reference ${JSON.stringify(reference, void 0, 2)}`);
+  const prReference = reference instanceof PullRequestReference ? await validatePullRequest(octokit, reference.pullNumber) : void 0;
+  if (prReference instanceof PullRequestReference) {
+    console.info(
+      `Reference verified as PR #${prReference.pullNumber} with branch [${prReference.short}]!`
+    );
+    return prReference;
+  }
+  const tagReference = reference.isUnknown || reference.isTag ? await getTagReference(octokit, reference.short) : void 0;
+  if (tagReference?.isTag) {
+    console.info("Reference verified as tag!");
+    return tagReference;
+  }
+  console.info("Not identified as tag, attempting lookup as branch...");
+  const branchReference = reference.isUnknown || reference.isBranch ? await getBranchReference(octokit, reference.short) : void 0;
+  const pullNumber = branchReference?.isBranch || reference.isUnknown ? parsePullNumberFromShortReference(reference.short) : void 0;
+  const prReferenceFromBranch = pullNumber ? await validatePullRequest(octokit, pullNumber) : void 0;
+  if (prReferenceFromBranch instanceof PullRequestReference) {
+    console.info(
+      `Reference verified as PR #${prReferenceFromBranch.pullNumber} with branch [${prReferenceFromBranch.short}]!`
+    );
+    return prReferenceFromBranch;
+  }
+  if (branchReference?.isBranch) {
+    console.info("Reference verified as branch!");
+    return branchReference;
+  }
+  console.info("Not identified as branch, attempting lookup as a sha...");
+  if (!await hasCommit(octokit, reference.short)) {
+    console.warn("Unable to identify reference!");
+    return GitReference.Unknown(reference.short);
+  }
+  console.info("Reference verified as a sha!");
+  return GitReference.Sha(reference.short);
 }
-function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, defaultBranch) {
-  return __async(this, null, function* () {
-    var _a;
-    const noLatestReleaseError = new PossibleError(
-      "Unable to resolve latest release. No published release exists on the repo. Did you mean to attempt to get latest from release?"
+async function resolveLatestReleaseReference(octokit, reference, fallbackToLatest2, defaultBranch) {
+  const noLatestReleaseError = new PossibleError(
+    "Unable to resolve latest release. No published release exists on the repo. Did you mean to attempt to get latest from release?"
+  );
+  const handleNoLatestRelease = () => {
+    throw noLatestReleaseError;
+  };
+  if (fallbackToLatest2) {
+    return await getLatestReleaseReference(octokit) ?? handleNoLatestRelease();
+  }
+  if (reference.isEmptyOrUnknown) {
+    throw new TypeError(`Base reference cannot be empty or unknown`);
+  }
+  if (!defaultBranch) {
+    throw new TypeError(
+      `Missing default branch. Must provide inorder to fallback to latest release.`
     );
-    const handleNoLatestRelease = () => {
-      throw noLatestReleaseError;
-    };
-    if (fallbackToLatest2) {
-      return (_a = yield getLatestReleaseReference(octokit)) != null ? _a : handleNoLatestRelease();
-    }
-    if (reference.isEmptyOrUnknown) {
-      throw new TypeError(`Base reference cannot be empty or unknown`);
-    }
-    if (!defaultBranch) {
-      throw new TypeError(
-        `Missing default branch. Must provide inorder to fallback to latest release.`
-      );
-    }
-    const defaultBranchReference = yield validateReference(octokit, defaultBranch, true);
-    core3.debug(
-      `Validated [default] base reference ${JSON.stringify(defaultBranchReference, void 0, 2)}`
+  }
+  const defaultBranchReference = await validateReference(octokit, defaultBranch, true);
+  core3.debug(
+    `Validated [default] base reference ${JSON.stringify(defaultBranchReference, void 0, 2)}`
+  );
+  if (defaultBranchReference.isEmptyOrUnknown) {
+    throw new Error(
+      `Unable to fallback base reference! Using an unknown default branch [${defaultBranch}].`
     );
-    if (defaultBranchReference.isEmptyOrUnknown) {
-      throw new Error(
-        `Unable to fallback base reference! Using an unknown default branch [${defaultBranch}].`
-      );
-    }
-    if (!defaultBranchReference.isValidated || !reference.isValidated) {
-      throw new PossibleError(`Missing sha - unable compare base branch with default branch`);
-    }
-    if (!defaultBranchReference.isSame(reference)) {
-      return reference;
-    }
-    const latestReleaseReference = yield getLatestReleaseReference(octokit);
-    if (!latestReleaseReference) {
-      throw noLatestReleaseError;
-    }
-    core3.warning(
-      `Default branch and base branch have the same head sha. Using latest release [${latestReleaseReference.short}]...`
-    );
-    return latestReleaseReference;
-  });
+  }
+  if (!defaultBranchReference.isValidated || !reference.isValidated) {
+    throw new PossibleError(`Missing sha - unable compare base branch with default branch`);
+  }
+  if (!defaultBranchReference.isSame(reference)) {
+    return reference;
+  }
+  const latestReleaseReference = await getLatestReleaseReference(octokit);
+  if (!latestReleaseReference) {
+    throw noLatestReleaseError;
+  }
+  core3.warning(
+    `Default branch and base branch have the same head sha. Using latest release [${latestReleaseReference.short}]...`
+  );
+  return latestReleaseReference;
 }
 
 // src/contexts.ts
@@ -8266,144 +8159,132 @@ var fallbackToLatestIfDefault = core4.getBooleanInput("fallback-base-reference-i
 function reduceCommits(commits) {
   return commits.reverse().map(({ message }) => message);
 }
-function getContextsFromPullRequest(pullRequest, octokit) {
-  return __async(this, null, function* () {
-    var _a;
-    if (!pullRequest)
-      throw new TypeError("Missing pull request payload");
-    const contexts = [];
-    const { title, body, number, commits: commitCount } = pullRequest;
-    if (!number)
-      throw new TypeError("Missing pull request number");
-    if (includePRContexts) {
-      console.info(`Including title and description from PR #${number} [${title}]`);
-      contexts.push({ value: title, useResolver: false });
-      contexts.push(body);
-    }
-    core4.debug(`PR #${number} commit count [${commitCount}]`);
-    if (!includeCommits || !octokit)
-      return contexts;
-    const commits = yield getPRCommits(octokit, number);
-    console.info(
-      `Found ${(_a = commits == null ? void 0 : commits.length) != null ? _a : 0} commits in PR #${number} [${title}]
-${commits.map((x) => x.sha).join(", ")}`
-    );
-    return [...contexts, ...reduceCommits(commits)];
-  });
-}
-function getContextsFromRelease(octokit, reference) {
-  return __async(this, null, function* () {
-    const contexts = [];
-    if (reference.type !== "tag" /* tag */) {
-      throw new TypeError(`Reference must be a tag`);
-    }
-    const release = yield getRelease(octokit, reference);
-    if (!release) {
-      console.warn(`${reference.toString()} does not have an associated release!`);
-      return [];
-    }
-    console.info("Tag is also release! Including release's title and body.");
-    if (release.isDraft || release.isPreRelease) {
-      core4.warning(
-        `Release ${reference.short} is draft [${release.isDraft}] or pre-release [${release.isPreRelease}]`
-      );
-    }
-    contexts.push({ value: release.name, useResolver: false });
-    contexts.push(release.body);
+async function getContextsFromPullRequest(pullRequest, octokit) {
+  if (!pullRequest)
+    throw new TypeError("Missing pull request payload");
+  const contexts = [];
+  const { title, body, number, commits: commitCount } = pullRequest;
+  if (!number)
+    throw new TypeError("Missing pull request number");
+  if (includePRContexts) {
+    console.info(`Including title and description from PR #${number} [${title}]`);
+    contexts.push({ value: title, useResolver: false });
+    contexts.push(body);
+  }
+  core4.debug(`PR #${number} commit count [${commitCount}]`);
+  if (!includeCommits || !octokit)
     return contexts;
-  });
-}
-function getContextFromCommits(octokit, reference) {
-  return __async(this, null, function* () {
-    var _a;
-    let baseReference = GitReference.parse(baseReferenceInput || defaultBranchInput);
-    if (!fallbackToLatest && !fallbackToLatestIfDefault && !failOnUnknownReferenceType) {
-      core4.debug(`Parsed base reference ${JSON.stringify(baseReference, void 0, 2)}`);
-    }
-    if (!fallbackToLatest) {
-      baseReference = yield validateReference(
-        octokit,
-        baseReference,
-        fallbackToLatestIfDefault || failOnUnknownReferenceType
-      );
-      core4.debug(`Validated [base] reference ${JSON.stringify(baseReference, void 0, 2)}`);
-    }
-    if (fallbackToLatest || fallbackToLatestIfDefault) {
-      baseReference = yield resolveLatestReleaseReference(
-        octokit,
-        baseReference,
-        fallbackToLatest,
-        defaultBranchInput
-      );
-    }
-    if (baseReference.isEmptyOrUnknown) {
-      throw new Error(`Base reference is unknown [${baseReference}]`);
-    }
-    const baseLog = baseReference.sha || baseReference.short;
-    if (!baseLog) {
-      console.warn(`Base log is empty, unable to find commits`);
-      return [];
-    }
-    const headLog = reference.sha || reference.short;
-    if (!headLog) {
-      console.warn(`Head log is empty, unable to find commits`);
-      return [];
-    }
-    const commits = yield getCommits(octokit, headLog, baseLog);
-    console.info(
-      `Found ${(_a = commits == null ? void 0 : commits.length) != null ? _a : 0} commits in using base log [${baseLog}] and head log [${headLog}]
+  const commits = await getPRCommits(octokit, number);
+  console.info(
+    `Found ${commits?.length ?? 0} commits in PR #${number} [${title}]
 ${commits.map((x) => x.sha).join(", ")}`
+  );
+  return [...contexts, ...reduceCommits(commits)];
+}
+async function getContextsFromRelease(octokit, reference) {
+  const contexts = [];
+  if (reference.type !== "tag" /* tag */) {
+    throw new TypeError(`Reference must be a tag`);
+  }
+  const release = await getRelease(octokit, reference);
+  if (!release) {
+    console.warn(`${reference.toString()} does not have an associated release!`);
+    return [];
+  }
+  console.info("Tag is also release! Including release's title and body.");
+  if (release.isDraft || release.isPreRelease) {
+    core4.warning(
+      `Release ${reference.short} is draft [${release.isDraft}] or pre-release [${release.isPreRelease}]`
     );
-    return reduceCommits(commits);
-  });
+  }
+  contexts.push({ value: release.name, useResolver: false });
+  contexts.push(release.body);
+  return contexts;
 }
-function getContextsFromReference(octokit, reference) {
-  return __async(this, null, function* () {
-    if (reference instanceof PullRequestReference) {
-      const pullRequest2 = yield getPullRequest(octokit, reference.pullNumber);
-      return yield getContextsFromPullRequest(pullRequest2, octokit);
-    }
-    const pullRequest = reference.isValidated ? yield getPullRequestFromSha(octokit, reference) : void 0;
-    if (pullRequest) {
-      console.info("Associated PR found!");
-      return yield getContextsFromPullRequest(pullRequest, octokit);
-    }
-    console.info("No associated PR found!");
-    if (!includeCommits)
-      return [];
-    console.info("Attempting to include commits using base reference...");
-    return yield getContextFromCommits(octokit, reference);
-  });
+async function getContextFromCommits(octokit, reference) {
+  let baseReference = GitReference.parse(baseReferenceInput || defaultBranchInput);
+  if (!fallbackToLatest && !fallbackToLatestIfDefault && !failOnUnknownReferenceType) {
+    core4.debug(`Parsed base reference ${JSON.stringify(baseReference, void 0, 2)}`);
+  }
+  if (!fallbackToLatest) {
+    baseReference = await validateReference(
+      octokit,
+      baseReference,
+      fallbackToLatestIfDefault || failOnUnknownReferenceType
+    );
+    core4.debug(`Validated [base] reference ${JSON.stringify(baseReference, void 0, 2)}`);
+  }
+  if (fallbackToLatest || fallbackToLatestIfDefault) {
+    baseReference = await resolveLatestReleaseReference(
+      octokit,
+      baseReference,
+      fallbackToLatest,
+      defaultBranchInput
+    );
+  }
+  if (baseReference.isEmptyOrUnknown) {
+    throw new Error(`Base reference is unknown [${baseReference}]`);
+  }
+  const baseLog = baseReference.sha || baseReference.short;
+  if (!baseLog) {
+    console.warn(`Base log is empty, unable to find commits`);
+    return [];
+  }
+  const headLog = reference.sha || reference.short;
+  if (!headLog) {
+    console.warn(`Head log is empty, unable to find commits`);
+    return [];
+  }
+  const commits = await getCommits(octokit, headLog, baseLog);
+  console.info(
+    `Found ${commits?.length ?? 0} commits in using base log [${baseLog}] and head log [${headLog}]
+${commits.map((x) => x.sha).join(", ")}`
+  );
+  return reduceCommits(commits);
 }
-function getAllContexts(referenceRaw, token2) {
-  return __async(this, null, function* () {
-    const octokit = token2 ? (0, import_github.getOctokit)(token2) : void 0;
-    if (!referenceRaw && isPullRequest) {
-      return yield getContextsFromPullRequest(import_github.context.payload.pull_request, octokit);
-    }
-    if (!octokit) {
-      console.warn("GitHub token is required when attempting to search for work items by reference");
-      return [];
-    }
-    if (!referenceRaw) {
-      throw new PossibleError("No reference of which to identify work items");
-    }
-    const reference = yield validateReference(octokit, referenceRaw, failOnUnknownReferenceType);
-    if (reference.isEmptyOrUnknown && failOnUnknownReferenceType) {
-      throw new Error(`Reference is unknown [${reference}]`);
-    }
-    if (reference.isEmpty)
-      return [];
-    core4.debug(`Validated reference ${JSON.stringify(reference, void 0, 2)}`);
-    const contexts = [];
-    if (reference.isTag && (includeReleaseContexts || onlyUseReleaseContexts)) {
-      contexts.push(yield getContextsFromRelease(octokit, reference));
-    }
-    if (onlyUseReleaseContexts)
-      return contexts.flat();
-    contexts.push(yield getContextsFromReference(octokit, reference));
+async function getContextsFromReference(octokit, reference) {
+  if (reference instanceof PullRequestReference) {
+    const pullRequest2 = await getPullRequest(octokit, reference.pullNumber);
+    return await getContextsFromPullRequest(pullRequest2, octokit);
+  }
+  const pullRequest = reference.isValidated ? await getPullRequestFromSha(octokit, reference) : void 0;
+  if (pullRequest) {
+    console.info("Associated PR found!");
+    return await getContextsFromPullRequest(pullRequest, octokit);
+  }
+  console.info("No associated PR found!");
+  if (!includeCommits)
+    return [];
+  console.info("Attempting to include commits using base reference...");
+  return await getContextFromCommits(octokit, reference);
+}
+async function getAllContexts(referenceRaw, token2) {
+  const octokit = token2 ? (0, import_github.getOctokit)(token2) : void 0;
+  if (!referenceRaw && isPullRequest) {
+    return await getContextsFromPullRequest(import_github.context.payload.pull_request, octokit);
+  }
+  if (!octokit) {
+    console.warn("GitHub token is required when attempting to search for work items by reference");
+    return [];
+  }
+  if (!referenceRaw) {
+    throw new PossibleError("No reference of which to identify work items");
+  }
+  const reference = await validateReference(octokit, referenceRaw, failOnUnknownReferenceType);
+  if (reference.isEmptyOrUnknown && failOnUnknownReferenceType) {
+    throw new Error(`Reference is unknown [${reference}]`);
+  }
+  if (reference.isEmpty)
+    return [];
+  core4.debug(`Validated reference ${JSON.stringify(reference, void 0, 2)}`);
+  const contexts = [];
+  if (reference.isTag && (includeReleaseContexts || onlyUseReleaseContexts)) {
+    contexts.push(await getContextsFromRelease(octokit, reference));
+  }
+  if (onlyUseReleaseContexts)
     return contexts.flat();
-  });
+  contexts.push(await getContextsFromReference(octokit, reference));
+  return contexts.flat();
 }
 
 // src/index.ts
@@ -8420,97 +8301,94 @@ var listDelimiter = core5.getInput("list-delimiter", { trimWhitespace: false, re
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
 var overrideMissingWorkItemLabelInputs = core5.getMultilineInput("fail-on-missing-except-for-labels", { trimWhitespace: true }).map((label) => label.toLowerCase());
-var createEnvVariable = core5.getBooleanInput("create-env-variable");
+var createEnvVariable = core5.getBooleanInput("create-env-variables");
 function getPullRequestOverrideLabels() {
-  var _a, _b, _c, _d;
-  const pullRequestLabels = (_d = (_c = (_b = (_a = github3.context.payload) == null ? void 0 : _a.pull_request) == null ? void 0 : _b.labels) == null ? void 0 : _c.map(
+  const pullRequestLabels = github3.context.payload?.pull_request?.labels?.map(
     ({ name }) => name
-  )) != null ? _d : [];
+  ) ?? [];
   return pullRequestLabels.filter((label) => overrideMissingWorkItemLabelInputs.includes(label));
 }
 var workItemsFound = false;
-function run() {
-  return __async(this, null, function* () {
-    const reference = referenceInput || (fallBackToWorkflowContext ? github3.context.ref : void 0);
-    if ((!token || !reference) && !contextInput && !isPullRequest) {
-      core5.setFailed(
-        "GitHub token and reference [release, tag, branch or sha] is required when parsing work items not from a PR or when 'fallback-to-workflow-context' is disabled"
-      );
-      return;
-    }
-    const patterns = patternsInput.filter((pattern) => pattern == null ? void 0 : pattern.trim());
-    if (!patterns.length) {
-      core5.setFailed("Missing pattern to match work items against");
-      return;
-    }
-    const resolverPrefixes = filterByResolvedKeyword ? resolverPrefixInputs.filter((prefix) => prefix == null ? void 0 : prefix.trim()) : [];
-    if (filterByResolvedKeyword && !resolverPrefixes.length) {
-      core5.setFailed("No keywords specified in the input 'resolve-prefixes'");
-      return;
-    }
-    const contexts = [...[contextInput], ...yield getAllContexts(reference, token)].filter(Boolean);
-    if (!contexts.length) {
-      throw new PossibleError("No contexts in which to search for work items!");
-    }
-    core5.debug(
-      `Context details: 
+async function run() {
+  const reference = referenceInput || (fallBackToWorkflowContext ? github3.context.ref : void 0);
+  if ((!token || !reference) && !contextInput && !isPullRequest) {
+    core5.setFailed(
+      "GitHub token and reference [release, tag, branch or sha] is required when parsing work items not from a PR or when 'fallback-to-workflow-context' is disabled"
+    );
+    return;
+  }
+  const patterns = patternsInput.filter((pattern) => pattern?.trim());
+  if (!patterns.length) {
+    core5.setFailed("Missing pattern to match work items against");
+    return;
+  }
+  const resolverPrefixes = filterByResolvedKeyword ? resolverPrefixInputs.filter((prefix) => prefix?.trim()) : [];
+  if (filterByResolvedKeyword && !resolverPrefixes.length) {
+    core5.setFailed("No keywords specified in the input 'resolve-prefixes'");
+    return;
+  }
+  const contexts = [...[contextInput], ...await getAllContexts(reference, token)].filter(Boolean);
+  if (!contexts.length) {
+    throw new PossibleError("No contexts in which to search for work items!");
+  }
+  core5.debug(
+    `Context details: 
 ${contexts.map((context5) => typeof context5 === "string" ? context5 : context5.value).join("\n--------------\n")}
 ------- end --------`
-    );
-    console.info(`Find work items by patterns:
+  );
+  console.info(`Find work items by patterns:
 ${patterns.join("\n")}
 `);
-    if (resolverPrefixes.length) {
-      console.info(`Using keyword prefixes to indicate resolution [${resolverPrefixes.join(", ")}]`);
-    }
-    const workItems = identifyWorkItemsInAllContexts(contexts, patterns, resolverPrefixes);
-    workItemsFound = workItems.length > 0;
-    const pullRequestOverrideLabels = getPullRequestOverrideLabels();
-    const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
-    if (!workItemsFound && failOnMissing && hasOverrideMissingLabels) {
-      console.info(
-        `Override labels identified [${pullRequestOverrideLabels.join(
-          ", "
-        )}]. Will not fail on missing work items...`
-      );
-    }
-    if (!workItemsFound && failOnMissing && !hasOverrideMissingLabels) {
-      console.warn(
-        `No override labels identified. Disable 'fail-on-missing' input or include on the PR an override label [${overrideMissingWorkItemLabelInputs.join(
-          ", "
-        )}]`
-      );
-    }
-    if (!workItemsFound) {
-      const message = "No work items found in context!";
-      failOnMissing && !hasOverrideMissingLabels ? core5.setFailed(message) : core5.warning(message);
-      return;
-    }
-    core5.notice(`Identified work items: ${workItems.join(", ")}`);
-    const primaryWorkItem = workItems[0];
-    const resultList = workItems.join(listDelimiter);
-    const resultListMarkdown = workItems.map((x) => `- ${x}`).join("\n");
-    Object.entries({
-      primary: primaryWorkItem,
-      result: workItems,
-      "result-list": resultList,
-      "result-markdown": resultListMarkdown
-    }).forEach(([name, value]) => {
-      core5.setOutput(name, value);
-      console.info(`Set output var: ${name} = ${value}`);
-    });
-    if (createEnvVariable) {
-      Object.entries({
-        PRIMARY_WORK_ITEM: primaryWorkItem,
-        WORK_ITEM_RESULTS: workItems,
-        WORK_ITEM_RESULT_LIST: resultList,
-        WORK_ITEM_RESULT_MARKDOWN: resultListMarkdown
-      }).forEach(([name, value]) => {
-        core5.exportVariable(name, value);
-        console.info(`Set env var: ${name} = ${value}`);
-      });
-    }
+  if (resolverPrefixes.length) {
+    console.info(`Using keyword prefixes to indicate resolution [${resolverPrefixes.join(", ")}]`);
+  }
+  const workItems = identifyWorkItemsInAllContexts(contexts, patterns, resolverPrefixes);
+  workItemsFound = workItems.length > 0;
+  const pullRequestOverrideLabels = getPullRequestOverrideLabels();
+  const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
+  if (!workItemsFound && failOnMissing && hasOverrideMissingLabels) {
+    console.info(
+      `Override labels identified [${pullRequestOverrideLabels.join(
+        ", "
+      )}]. Will not fail on missing work items...`
+    );
+  }
+  if (!workItemsFound && failOnMissing && !hasOverrideMissingLabels) {
+    console.warn(
+      `No override labels identified. Disable 'fail-on-missing' input or include on the PR an override label [${overrideMissingWorkItemLabelInputs.join(
+        ", "
+      )}]`
+    );
+  }
+  if (!workItemsFound) {
+    const message = "No work items found in context!";
+    failOnMissing && !hasOverrideMissingLabels ? core5.setFailed(message) : core5.warning(message);
+    return;
+  }
+  core5.notice(`Identified work items: ${workItems.join(", ")}`);
+  const primaryWorkItem = workItems[0];
+  const resultList = workItems.join(listDelimiter);
+  const resultListMarkdown = workItems.map((x) => `- ${x}`).join("\n");
+  Object.entries({
+    primary: primaryWorkItem,
+    result: workItems,
+    "result-list": resultList,
+    "result-markdown": resultListMarkdown
+  }).forEach(([name, value]) => {
+    core5.setOutput(name, value);
+    console.info(`Set output var: ${name} = ${value}`);
   });
+  if (createEnvVariable) {
+    Object.entries({
+      PRIMARY_WORK_ITEM: primaryWorkItem,
+      WORK_ITEM_RESULT: workItems,
+      WORK_ITEM_RESULT_LIST: resultList,
+      WORK_ITEM_RESULT_MARKDOWN: resultListMarkdown
+    }).forEach(([name, value]) => {
+      core5.exportVariable(name, value);
+      console.info(`Set env var: ${name} = ${value}`);
+    });
+  }
 }
 run().catch((error) => {
   if (error instanceof PossibleError && !failOnError) {
