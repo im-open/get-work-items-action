@@ -41,6 +41,7 @@ function getPullRequestOverrideLabels() {
 }
 
 let workItemsFound = false;
+let workItemsCount = 0;
 async function run() {
   const reference = referenceInput || (fallBackToWorkflowContext ? github.context.ref : undefined);
   if ((!token || !reference) && !contextInput && !isPullRequest) {
@@ -84,6 +85,7 @@ async function run() {
 
   const workItems = identifyWorkItemsInAllContexts(contexts, patterns, resolverPrefixes);
   workItemsFound = workItems.length > 0;
+  workItemsCount = workItems.length;
 
   const pullRequestOverrideLabels = getPullRequestOverrideLabels();
   const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
@@ -149,9 +151,13 @@ run()
   })
   .finally(() => {
     if (createEnvVariable) {
+      core.exportVariable('WORK_ITEMS_COUNT', workItemsCount);
       core.exportVariable('WORK_ITEMS_FOUND', workItemsFound);
+      core.info(`Set env var: WORK_ITEMS_COUNT = ${workItemsCount}`);
       core.info(`Set env var: WORK_ITEMS_FOUND = ${workItemsFound}`);
     }
+    core.setOutput('count', workItemsCount);
     core.setOutput('found', workItemsFound);
+    core.info(`Set output var: count = ${workItemsCount}`);
     core.info(`Set output var: found = ${workItemsFound}`);
   });

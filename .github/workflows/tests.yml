@@ -64,9 +64,11 @@ jobs:
         if: >-
           ${{ 
             env.WORK_ITEMS_FOUND != 'true'
+            && env.WORK_ITEMS_COUNT != '1'
             && env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
             && env.WORK_ITEM_RESULT != '["ENIFP-1234"]'
             && steps.find-in-context.outputs.found != 'true'
+            && steps.find-in-context.outputs.count != '1'
             && steps.find-in-context.outputs.primary != 'ENIFP-1234'
             && steps.find-in-context.outputs.result != '["ENIFP-1234"]'
             && steps.find-in-context.outputs.result-list != 'ENIFP-1234'
@@ -114,6 +116,7 @@ jobs:
         if: >-
           ${{ 
             steps.find-many-in-context.outputs.primary != 'ENIFP-1234'
+            || steps.find-many-in-context.outputs.count != '2'
             || steps.find-many-in-context.outputs.result != '["ENIFP-1234","WE-11111"]'
             || steps.find-many-in-context.outputs.result-list != 'ENIFP-1234, WE-11111'
             || !startsWith(steps.find-many-in-context.outputs.result-markdown, '- ENIFP-1234')
@@ -143,6 +146,7 @@ jobs:
         if: >-
           ${{ 
             steps.delimited-list.outputs.primary != 'ENIFP-1234'
+            && steps.delimited-list.outputs.count != '2'
             && steps.delimited-list.outputs.result-list != 'ENIFP-1234|WE-11111'
           }}
         run: exit 1

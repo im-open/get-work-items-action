@@ -78,6 +78,7 @@ You may mark work items as resolved by adding one of the keyword prefixes (simil
 | Output            | Description                                             |
 | ----------------- | ------------------------------------------------------- |
 | `found`           | `true` or `false` if work items were found.             |
+| `count`           | Number of work items found.                             |
 | `primary`         | Highest [prioritized](#prioritization) work item.       |
 | `result`          | JSON array of all work items ordered by priority.       |
 | `result-list`     | List of all work items ordered by priority.             |
@@ -106,6 +107,7 @@ jobs:
         env.WORK_ITEM_RESULT = ["WE-1234", "WE-2222"]
         env.WORK_ITEM_RESULT_MARKDOWN = - WE-1234\n- WE-2222
         env.WORK_ITEMS_FOUND = true
+        env.WORK_ITEMS_COUNT = 2
 
         outputs.primary = WE-1234
         outputs.result = ["WE-1234", "WE-2222"]
