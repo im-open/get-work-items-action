@@ -8309,6 +8309,7 @@ function getPullRequestOverrideLabels() {
   return pullRequestLabels.filter((label) => overrideMissingWorkItemLabelInputs.includes(label));
 }
 var workItemsFound = false;
+var workItemsCount = 0;
 async function run() {
   const reference = referenceInput || (fallBackToWorkflowContext ? github3.context.ref : void 0);
   if ((!token || !reference) && !contextInput && !isPullRequest) {
@@ -8344,6 +8345,7 @@ ${patterns.join("\n")}
   }
   const workItems = identifyWorkItemsInAllContexts(contexts, patterns, resolverPrefixes);
   workItemsFound = workItems.length > 0;
+  workItemsCount = workItems.length;
   const pullRequestOverrideLabels = getPullRequestOverrideLabels();
   const hasOverrideMissingLabels = pullRequestOverrideLabels.length > 0;
   if (!workItemsFound && failOnMissing && hasOverrideMissingLabels) {
@@ -8398,10 +8400,14 @@ run().catch((error) => {
   core5.setFailed(error.message);
 }).finally(() => {
   if (createEnvVariable) {
+    core5.exportVariable("WORK_ITEMS_COUNT", workItemsCount);
     core5.exportVariable("WORK_ITEMS_FOUND", workItemsFound);
+    core5.info(`Set env var: WORK_ITEMS_COUNT = ${workItemsCount}`);
     core5.info(`Set env var: WORK_ITEMS_FOUND = ${workItemsFound}`);
   }
+  core5.setOutput("count", workItemsCount);
   core5.setOutput("found", workItemsFound);
+  core5.info(`Set output var: count = ${workItemsCount}`);
   core5.info(`Set output var: found = ${workItemsFound}`);
 });
 /*! Bundled license information:
