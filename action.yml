@@ -81,6 +81,10 @@ inputs:
     required: false
     default: main
 
+  target-url-pattern:
+    description: URL pattern to construct a link to the work items
+    required: false
+
   fallback-to-workflow-context:
     description: If reference is empty, fallback to workflow's context
     required: false

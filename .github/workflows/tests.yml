@@ -54,8 +54,8 @@ jobs:
         with:
           include-pr: false
           only-resolved: false
-          context: This is a test with ENIFP-1234, to see if it finds the work
-            item and removes its duplicates ENIFP-1234.
+          context: This is a test with XYZ-1234, to see if it finds the work
+            item and removes its duplicates XYZ-1234.
           create-env-variables: true
 
       - run: echo "Test Output - ${{ toJSON(steps.find-in-context.outputs) }}"
@@ -65,14 +65,14 @@ jobs:
           ${{ 
             env.WORK_ITEMS_FOUND != 'true'
             && env.WORK_ITEMS_COUNT != '1'
-            && env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
-            && env.WORK_ITEM_RESULT != '["ENIFP-1234"]'
+            && env.PRIMARY_WORK_ITEM != 'XYZ-1234'
+            && env.WORK_ITEM_RESULT != '["XYZ-1234"]'
             && steps.find-in-context.outputs.found != 'true'
             && steps.find-in-context.outputs.count != '1'
-            && steps.find-in-context.outputs.primary != 'ENIFP-1234'
-            && steps.find-in-context.outputs.result != '["ENIFP-1234"]'
-            && steps.find-in-context.outputs.result-list != 'ENIFP-1234'
-            && steps.find-in-context.outputs.result-markdown != '- ENIFP-1234'
+            && steps.find-in-context.outputs.primary != 'XYZ-1234'
+            && steps.find-in-context.outputs.result != '["XYZ-1234"]'
+            && steps.find-in-context.outputs.result-list != 'XYZ-1234'
+            && steps.find-in-context.outputs.result-markdown != '- XYZ-1234'
           }}
         run: exit 1
 
@@ -85,13 +85,13 @@ jobs:
           include-pr: false
           create-env-variables: true
           context: |
-            This is a test with resolved ENIFP-1234, to see if it finds the work 
-            item and removes its duplicates closes ENIFP-1234.
+            This is a test with resolved XYZ-1234, to see if it finds the work 
+            item and removes its duplicates closes XYZ-1234.
 
       - name: Should output work item to env. vars - Assert
         if: >-
           ${{ 
-            env.PRIMARY_WORK_ITEM != 'ENIFP-1234'
+            env.PRIMARY_WORK_ITEM != 'XYZ-1234'
           }}
         run: exit 1
 
@@ -105,22 +105,22 @@ jobs:
           include-pr: false
           only-resolved: false
           context: |
-            This is a test with ENIFP-1234, to see if it finds the work 
-            item and removes its duplicates ENIFP-1234.
+            This is a test with XYZ-1234, to see if it finds the work 
+            item and removes its duplicates XYZ-1234.
 
-            But then we have another WE-11111.
+            But then we have another ABC-11111.
 
-            And WE-132abc should not count.
+            And ABC-132abc should not count.
 
       - name: Should find multiple work items in context provided - Assert
         if: >-
           ${{ 
-            steps.find-many-in-context.outputs.primary != 'ENIFP-1234'
+            steps.find-many-in-context.outputs.primary != 'XYZ-1234'
             || steps.find-many-in-context.outputs.count != '2'
-            || steps.find-many-in-context.outputs.result != '["ENIFP-1234","WE-11111"]'
-            || steps.find-many-in-context.outputs.result-list != 'ENIFP-1234, WE-11111'
-            || !startsWith(steps.find-many-in-context.outputs.result-markdown, '- ENIFP-1234')
-            || !endsWith(steps.find-many-in-context.outputs.result-markdown, '- WE-11111')
+            || steps.find-many-in-context.outputs.result != '["XYZ-1234","ABC-11111"]'
+            || steps.find-many-in-context.outputs.result-list != 'XYZ-1234, ABC-11111'
+            || !startsWith(steps.find-many-in-context.outputs.result-markdown, '- XYZ-1234')
+            || !endsWith(steps.find-many-in-context.outputs.result-markdown, '- ABC-11111')
           }}
         run: exit 1
 
@@ -135,19 +135,19 @@ jobs:
           list-delimiter: '|'
           only-resolved: false
           context: |
-            This is a test with ENIFP-1234, to see if it finds the work 
-            item and removes its duplicates ENIFP-1234.
+            This is a test with XYZ-1234, to see if it finds the work 
+            item and removes its duplicates XYZ-1234.
 
-            But then we have another WE-11111.
+            But then we have another ABC-11111.
 
-            And WE-132abc should not count.
+            And ABC-132abc should not count.
 
       - name: Should output work items as delimited list - Assert
         if: >-
           ${{ 
-            steps.delimited-list.outputs.primary != 'ENIFP-1234'
+            steps.delimited-list.outputs.primary != 'XYZ-1234'
             && steps.delimited-list.outputs.count != '2'
-            && steps.delimited-list.outputs.result-list != 'ENIFP-1234|WE-11111'
+            && steps.delimited-list.outputs.result-list != 'XYZ-1234|ABC-11111'
           }}
         run: exit 1
 
