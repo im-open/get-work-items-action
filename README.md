@@ -17,7 +17,7 @@ Prioritizes work items by:
 Within the PR title, identifies one work item.
 
 ```
-WE-1234: My Title
+ABC-1234: My Title
 ```
 
 Within the description of the PR, identifies multiple work items.
@@ -67,6 +67,7 @@ You may mark work items as resolved by adding one of the keyword prefixes (simil
 | `github-token`                      | false       |                     | If context is not provided, the GitHub token for interacting with the repository and gather PR contexts.                                                                                                            |
 | `create-env-variables`              | false       | `false`             | Create environment variables with output.                                                                                                                                                                           |
 | `only-resolved`                     | false       | `true`              | Identify work items that are prefixed with a [resolve keyword](#resolved).                                                                                                                                          |
+| `target-url-pattern`                | false       |                     | URL pattern using a token `{item}` to construct a link to the work items. `https://work-items.com/{item}`                                                                                                           |
 | `fail-on-missing-except-for-labels` | false       | `non-production`    | When `fail-on-missing` enabled, ignore when one of these labels are present on the PR.                                                                                                                              |
 | `fail-on-missing`                   | false       | `false`             | Fail if no work items are found.                                                                                                                                                                                    |
 | `fail-on-error`                     | false       | `true`              | Fail on missing context.                                                                                                                                                                                            |
@@ -75,14 +76,16 @@ You may mark work items as resolved by adding one of the keyword prefixes (simil
 
 ## Outputs
 
-| Output            | Description                                             |
-| ----------------- | ------------------------------------------------------- |
-| `found`           | `true` or `false` if work items were found.             |
-| `count`           | Number of work items found.                             |
-| `primary`         | Highest [prioritized](#prioritization) work item.       |
-| `result`          | JSON array of all work items ordered by priority.       |
-| `result-list`     | List of all work items ordered by priority.             |
-| `result-markdown` | List of all work items ordered by priority in markdown. |
+| Output                       | Description                                                                       |
+| ---------------------------- | --------------------------------------------------------------------------------- |
+| `found`                      | `true` or `false` if work items were found.                                       |
+| `count`                      | Number of work items found.                                                       |
+| `primary`                    | Highest [prioritized](#prioritization) work item.                                 |
+| `result`                     | JSON array of all work items ordered by priority.                                 |
+| `result-list`                | Comma delimited list of items ordered by priority.                                |
+| `result-markdown-list`       | Markdown list of all work items ordered by priority.                              |
+| `result-markdown-links`      | Markdown comma delimited list of all work items ordered by priority _with links_. |
+| `result-markdown-list-links` | Markdown list of all work items ordered by priority _with links_.                 |
 
 ## Usage Examples
 
@@ -97,21 +100,24 @@ jobs:
           # Don't have to include anything else unless you plan on including commits
           # If you plan on including commits or a release, you must pass the secret.GITHUB_TOKEN into the action
           create-env-variables: true
+          target-url-pattern: https://work-items.com/{item}
 
-        # PR has a title: 'WE-1234: PR Title Example'
-        # PR has a description: 'Resolved WE-2222 but still working on WE-8888'
+        # PR has a title: 'ABC-1234: PR Title Example'
+        # PR has a description: 'Resolved ABC-2222 but still working on ABC-8888'
 
         # Step variables
-        env.PRIMARY_WORK_ITEM = WE-1234
-        env.WORK_ITEM_RESULT_LIST = WE-1234, WE-2222
-        env.WORK_ITEM_RESULT = ["WE-1234", "WE-2222"]
-        env.WORK_ITEM_RESULT_MARKDOWN = - WE-1234\n- WE-2222
+        env.PRIMARY_WORK_ITEM = ABC-1234
+        env.WORK_ITEM_RESULT = ["ABC-1234", "ABC-2222"]
+        env.WORK_ITEM_RESULT_LIST = ABC-1234, ABC-2222
+        env.WORK_ITEM_RESULT_MARKDOWN_LIST = - ABC-1234\n- ABC-2222
+        env.WORK_ITEM_RESULT_MARKDOWN_LINKS = [ABC-1234](https://work-items.com/ABC-1234), [ABC-2222](https://work-items.com/ABC-2222)
+        env.WORK_ITEM_RESULT_MARKDOWN_LIST_LINKS = - [ABC-1234](https://work-items.com/ABC-1234)\n- [ABC-2222](https://work-items.com/ABC-2222)
         env.WORK_ITEMS_FOUND = true
         env.WORK_ITEMS_COUNT = 2
 
-        outputs.primary = WE-1234
-        outputs.result = ["WE-1234", "WE-2222"]
-        # Notice the order and WE-8888 was not identified
+        outputs.primary = ABC-1234
+        outputs.result = ["ABC-1234", "ABC-2222"]
+        # Notice the order and ABC-8888 was not identified
 
         # The result output can also be a delimited list instead of a serialized JSON array.
         # Convenient when adding work items to a release description

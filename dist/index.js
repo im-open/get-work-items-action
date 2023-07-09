@@ -2147,22 +2147,22 @@ Support boolean input list: \`true | True | TRUE | false | False | FALSE\``);
       process.stdout.write(message + os.EOL);
     }
     exports.info = info2;
-    function startGroup(name) {
+    function startGroup2(name) {
       command_1.issue("group", name);
     }
-    exports.startGroup = startGroup;
-    function endGroup() {
+    exports.startGroup = startGroup2;
+    function endGroup2() {
       command_1.issue("endgroup");
     }
-    exports.endGroup = endGroup;
+    exports.endGroup = endGroup2;
     function group(name, fn) {
       return __awaiter(this, void 0, void 0, function* () {
-        startGroup(name);
+        startGroup2(name);
         let result;
         try {
           result = yield fn();
         } finally {
-          endGroup();
+          endGroup2();
         }
         return result;
       });
@@ -8298,6 +8298,7 @@ var patternsInput = core5.getMultilineInput("patterns", { trimWhitespace: true, 
 var resolverPrefixInputs = core5.getMultilineInput("resolve-prefixes", { trimWhitespace: true });
 var filterByResolvedKeyword = core5.getBooleanInput("only-resolved");
 var listDelimiter = core5.getInput("list-delimiter", { trimWhitespace: false, required: true });
+var targetUrlPattern = core5.getInput("target-url-pattern");
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
 var overrideMissingWorkItemLabelInputs = core5.getMultilineInput("fail-on-missing-except-for-labels", { trimWhitespace: true }).map((label) => label.toLowerCase());
@@ -8370,26 +8371,39 @@ ${patterns.join("\n")}
   core5.notice(`Identified work items: ${workItems.join(", ")}`);
   const primaryWorkItem = workItems[0];
   const resultList = workItems.join(listDelimiter);
-  const resultListMarkdown = workItems.map((x) => `- ${x}`).join("\n");
+  const resultMarkdownList = workItems.map((x) => `- ${x}`).join("\n");
+  let resultMarkdownLinks, resultMarkdownListLinks;
+  if (targetUrlPattern) {
+    resultMarkdownLinks = workItems.map((x) => `[${x}](${targetUrlPattern.replace("{item}", x)})`).join(listDelimiter);
+    resultMarkdownListLinks = workItems.map((x) => `- [${x}](${targetUrlPattern.replace("{item}", x)})`).join("\n");
+  }
+  core5.startGroup("Output variables");
   Object.entries({
     primary: primaryWorkItem,
     result: workItems,
     "result-list": resultList,
-    "result-markdown": resultListMarkdown
+    "result-markdown-list": resultMarkdownList,
+    "result-markdown-links": resultMarkdownLinks || resultMarkdownList,
+    "result-markdown-list-links": resultMarkdownListLinks || resultMarkdownList
   }).forEach(([name, value]) => {
     core5.setOutput(name, value);
-    console.info(`Set output var: ${name} = ${value}`);
+    console.info(`${name} = ${value}`);
   });
+  core5.endGroup();
   if (createEnvVariable) {
+    core5.startGroup("Output environment variables");
     Object.entries({
       PRIMARY_WORK_ITEM: primaryWorkItem,
       WORK_ITEM_RESULT: workItems,
       WORK_ITEM_RESULT_LIST: resultList,
-      WORK_ITEM_RESULT_MARKDOWN: resultListMarkdown
+      WORK_ITEM_RESULT_MARKDOWN_LIST: resultMarkdownList,
+      WORK_ITEM_RESULT_MARKDOWN_LINKS: resultMarkdownLinks || resultMarkdownList,
+      WORK_ITEM_RESULT_MARKDOWN_LIST_LINKS: resultMarkdownListLinks || resultMarkdownList
     }).forEach(([name, value]) => {
       core5.exportVariable(name, value);
-      console.info(`Set env var: ${name} = ${value}`);
+      console.info(`${name} = ${value}`);
     });
+    core5.endGroup();
   }
 }
 run().catch((error) => {
