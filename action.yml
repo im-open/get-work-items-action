@@ -105,6 +105,16 @@ inputs:
     required: false
     default: 'false'
 
+  create-notice:
+    description: Add notification to runner with details
+    required: false
+    default: 'true'
+
+  create-warnings:
+    description: Add warning notifications to runner
+    required: false
+    default: 'true'
+
   fail-on-missing-except-for-labels:
     description: When 'fail-on-missing' enabled, ignore when one of these labels are present on the PR
     required: false

@@ -21,6 +21,8 @@ const filterByResolvedKeyword = core.getBooleanInput('only-resolved');
 const listDelimiter = core.getInput('list-delimiter', { trimWhitespace: false, required: true });
 const targetUrlPattern = core.getInput('target-url-pattern');
 
+const createNotice = core.getBooleanInput('create-notice');
+const createWarnings = core.getBooleanInput('create-warnings');
 const failOnError = core.getBooleanInput('fail-on-error');
 const failOnMissing = core.getBooleanInput('fail-on-missing');
 
@@ -109,11 +111,13 @@ async function run() {
 
   if (!workItemsFound) {
     const message = 'No work items found in context!';
-    failOnMissing && !hasOverrideMissingLabels ? core.setFailed(message) : core.warning(message);
+    failOnMissing && !hasOverrideMissingLabels
+      ? core.setFailed(message)
+      : createWarnings && core.warning(message);
     return;
   }
 
-  core.notice(`Identified work items: ${workItems.join(', ')}`);
+  if (createNotice) core.notice(`Identified work items: ${workItems.join(', ')}`);
 
   const primaryWorkItem = workItems[0];
   const resultList = workItems.join(listDelimiter);

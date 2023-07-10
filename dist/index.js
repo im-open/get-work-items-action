@@ -8299,6 +8299,8 @@ var resolverPrefixInputs = core5.getMultilineInput("resolve-prefixes", { trimWhi
 var filterByResolvedKeyword = core5.getBooleanInput("only-resolved");
 var listDelimiter = core5.getInput("list-delimiter", { trimWhitespace: false, required: true });
 var targetUrlPattern = core5.getInput("target-url-pattern");
+var createNotice = core5.getBooleanInput("create-notice");
+var createWarnings = core5.getBooleanInput("create-warnings");
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
 var overrideMissingWorkItemLabelInputs = core5.getMultilineInput("fail-on-missing-except-for-labels", { trimWhitespace: true }).map((label) => label.toLowerCase());
@@ -8365,10 +8367,11 @@ ${patterns.join("\n")}
   }
   if (!workItemsFound) {
     const message = "No work items found in context!";
-    failOnMissing && !hasOverrideMissingLabels ? core5.setFailed(message) : core5.warning(message);
+    failOnMissing && !hasOverrideMissingLabels ? core5.setFailed(message) : createWarnings && core5.warning(message);
     return;
   }
-  core5.notice(`Identified work items: ${workItems.join(", ")}`);
+  if (createNotice)
+    core5.notice(`Identified work items: ${workItems.join(", ")}`);
   const primaryWorkItem = workItems[0];
   const resultList = workItems.join(listDelimiter);
   const resultMarkdownList = workItems.map((x) => `- ${x}`).join("\n");

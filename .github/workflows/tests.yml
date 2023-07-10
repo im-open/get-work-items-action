@@ -89,6 +89,7 @@ jobs:
         with:
           include-pr: false
           create-env-variables: true
+          create-notice: false
           context: |
             This is a test with resolved XYZ-1234, to see if it finds the work 
             item and removes its duplicates closes XYZ-1234.
