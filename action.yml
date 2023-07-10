@@ -81,6 +81,10 @@ inputs:
     required: false
     default: main
 
+  target-url-pattern:
+    description: URL pattern to construct a link to the work items
+    required: false
+
   fallback-to-workflow-context:
     description: If reference is empty, fallback to workflow's context
     required: false
@@ -100,6 +104,16 @@ inputs:
     description: Fail if no work items are found
     required: false
     default: 'false'
+
+  create-notice:
+    description: Add notification to runner with details
+    required: false
+    default: 'true'
+
+  create-warnings:
+    description: Add warning notifications to runner
+    required: false
+    default: 'true'
 
   fail-on-missing-except-for-labels:
     description: When 'fail-on-missing' enabled, ignore when one of these labels are present on the PR

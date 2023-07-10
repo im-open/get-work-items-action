@@ -19,7 +19,10 @@ const patternsInput = core.getMultilineInput('patterns', { trimWhitespace: true,
 const resolverPrefixInputs = core.getMultilineInput('resolve-prefixes', { trimWhitespace: true });
 const filterByResolvedKeyword = core.getBooleanInput('only-resolved');
 const listDelimiter = core.getInput('list-delimiter', { trimWhitespace: false, required: true });
+const targetUrlPattern = core.getInput('target-url-pattern');
 
+const createNotice = core.getBooleanInput('create-notice');
+const createWarnings = core.getBooleanInput('create-warnings');
 const failOnError = core.getBooleanInput('fail-on-error');
 const failOnMissing = core.getBooleanInput('fail-on-missing');
 
@@ -108,36 +111,61 @@ async function run() {
 
   if (!workItemsFound) {
     const message = 'No work items found in context!';
-    failOnMissing && !hasOverrideMissingLabels ? core.setFailed(message) : core.warning(message);
+    failOnMissing && !hasOverrideMissingLabels
+      ? core.setFailed(message)
+      : createWarnings && core.warning(message);
     return;
   }
 
-  core.notice(`Identified work items: ${workItems.join(', ')}`);
+  if (createNotice) core.notice(`Identified work items: ${workItems.join(', ')}`);
 
   const primaryWorkItem = workItems[0];
   const resultList = workItems.join(listDelimiter);
-  const resultListMarkdown = workItems.map(x => `- ${x}`).join('\n');
+  const resultMarkdownList = workItems.map(x => `- ${x}`).join('\n');
+
+  let resultMarkdownLinks, resultMarkdownListLinks;
+  if (targetUrlPattern) {
+    resultMarkdownLinks = workItems
+      .map(x => `[${x}](${targetUrlPattern.replace('{item}', x)})`)
+      .join(listDelimiter);
+
+    resultMarkdownListLinks = workItems
+      .map(x => `- [${x}](${targetUrlPattern.replace('{item}', x)})`)
+      .join('\n');
+  }
+
+  core.startGroup('Output variables');
 
   Object.entries({
     primary: primaryWorkItem,
     result: workItems,
     'result-list': resultList,
-    'result-markdown': resultListMarkdown
+    'result-markdown-list': resultMarkdownList,
+    'result-markdown-links': resultMarkdownLinks || resultMarkdownList,
+    'result-markdown-list-links': resultMarkdownListLinks || resultMarkdownList
   }).forEach(([name, value]) => {
     core.setOutput(name, value);
-    console.info(`Set output var: ${name} = ${value}`);
+    console.info(`${name} = ${value}`);
   });
 
+  core.endGroup();
+
   if (createEnvVariable) {
+    core.startGroup('Output environment variables');
+
     Object.entries({
       PRIMARY_WORK_ITEM: primaryWorkItem,
       WORK_ITEM_RESULT: workItems,
       WORK_ITEM_RESULT_LIST: resultList,
-      WORK_ITEM_RESULT_MARKDOWN: resultListMarkdown
+      WORK_ITEM_RESULT_MARKDOWN_LIST: resultMarkdownList,
+      WORK_ITEM_RESULT_MARKDOWN_LINKS: resultMarkdownLinks || resultMarkdownList,
+      WORK_ITEM_RESULT_MARKDOWN_LIST_LINKS: resultMarkdownListLinks || resultMarkdownList
     }).forEach(([name, value]) => {
       core.exportVariable(name, value);
-      console.info(`Set env var: ${name} = ${value}`);
+      console.info(`${name} = ${value}`);
     });
+
+    core.endGroup();
   }
 }
 
