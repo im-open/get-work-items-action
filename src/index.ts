@@ -13,7 +13,8 @@ if (token) core.setSecret(token);
 
 const contextInput = core.getInput('context');
 const referenceInput = core.getInput('reference');
-const fallBackToWorkflowContext = core.getBooleanInput('fallback-to-workflow-context');
+const fallBackToWorkflowContext =
+  core.getBooleanInput('fallback-to-workflow-context') && !isPullRequest;
 
 const patternsInput = core.getMultilineInput('patterns', { trimWhitespace: true, required: true });
 const resolverPrefixInputs = core.getMultilineInput('resolve-prefixes', { trimWhitespace: true });
