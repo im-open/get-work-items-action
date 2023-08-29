@@ -8377,7 +8377,10 @@ ${patterns.join("\n")}
   if (createNotice)
     core5.notice(`Identified work items: ${workItems.join(", ")}`);
   if (createSummary) {
-    await core5.summary.addRaw(`Identified work items: ${(targetUrlPattern ? workItems.map(wrapWithMarkdownLink) : workItems).join(", ")}`, true).write();
+    await core5.summary.addRaw(
+      `Identified work items: ${(targetUrlPattern ? workItems.map(wrapWithMarkdownLink) : workItems).join(", ")}`,
+      true
+    ).write();
   }
   const primaryWorkItem = workItems[0];
   const resultList = workItems.join(listDelimiter);
