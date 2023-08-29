@@ -43,6 +43,10 @@ function getPullRequestOverrideLabels() {
   return pullRequestLabels.filter(label => overrideMissingWorkItemLabelInputs.includes(label));
 }
 
+function wrapWithMarkdownLink(value: string): string {
+  return `[${value}](${targetUrlPattern.replace('{item}', value)})`;
+}
+
 let workItemsFound = false;
 let workItemsCount = 0;
 async function run() {
@@ -123,21 +127,20 @@ async function run() {
   const resultList = workItems.join(listDelimiter);
   const resultMarkdownList = workItems.map(x => `- ${x}`).join('\n');
 
-  let resultMarkdownLinks, resultMarkdownListLinks;
+  let primaryWorkItemLink, resultMarkdownLinks, resultMarkdownListLinks;
   if (targetUrlPattern) {
-    resultMarkdownLinks = workItems
-      .map(x => `[${x}](${targetUrlPattern.replace('{item}', x)})`)
-      .join(listDelimiter);
+    primaryWorkItemLink = wrapWithMarkdownLink(primaryWorkItem);
 
-    resultMarkdownListLinks = workItems
-      .map(x => `- [${x}](${targetUrlPattern.replace('{item}', x)})`)
-      .join('\n');
+    resultMarkdownLinks = workItems.map(wrapWithMarkdownLink).join(listDelimiter);
+
+    resultMarkdownListLinks = workItems.map(wrapWithMarkdownLink).join('\n');
   }
 
   core.startGroup('Output variables');
 
   Object.entries({
     primary: primaryWorkItem,
+    'primary-link': primaryWorkItemLink,
     result: workItems,
     'result-list': resultList,
     'result-markdown-list': resultMarkdownList,
@@ -155,6 +158,7 @@ async function run() {
 
     Object.entries({
       PRIMARY_WORK_ITEM: primaryWorkItem,
+      PRIMARY_WORK_ITEM_LINK: primaryWorkItemLink,
       WORK_ITEM_RESULT: workItems,
       WORK_ITEM_RESULT_LIST: resultList,
       WORK_ITEM_RESULT_MARKDOWN_LIST: resultMarkdownList,

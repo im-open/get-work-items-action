@@ -83,6 +83,7 @@ You may mark work items as resolved by adding one of the keyword prefixes (simil
 | `found`                      | `true` or `false` if work items were found.                                       |
 | `count`                      | Number of work items found.                                                       |
 | `primary`                    | Highest [prioritized](#prioritization) work item.                                 |
+| `primary-link`               | Highest [prioritized](#prioritization) work item wrapped in Markdown link.        |
 | `result`                     | JSON array of all work items ordered by priority.                                 |
 | `result-list`                | Comma delimited list of items ordered by priority.                                |
 | `result-markdown-list`       | Markdown list of all work items ordered by priority.                              |
@@ -109,6 +110,7 @@ jobs:
 
         # Step variables
         env.PRIMARY_WORK_ITEM = ABC-1234
+        env.PRIMARY_WORK_ITEM_LINK = [ABC-1234](https://work-items.com/ABC-12324)
         env.WORK_ITEM_RESULT = ["ABC-1234", "ABC-2222"]
         env.WORK_ITEM_RESULT_LIST = ABC-1234, ABC-2222
         env.WORK_ITEM_RESULT_MARKDOWN_LIST = - ABC-1234\n- ABC-2222
