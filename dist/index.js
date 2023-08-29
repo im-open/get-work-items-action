@@ -8300,6 +8300,7 @@ var filterByResolvedKeyword = core5.getBooleanInput("only-resolved");
 var listDelimiter = core5.getInput("list-delimiter", { trimWhitespace: false, required: true });
 var targetUrlPattern = core5.getInput("target-url-pattern");
 var createNotice = core5.getBooleanInput("create-notice");
+var createSummary = core5.getBooleanInput("create-summary");
 var createWarnings = core5.getBooleanInput("create-warnings");
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
@@ -8375,6 +8376,9 @@ ${patterns.join("\n")}
   }
   if (createNotice)
     core5.notice(`Identified work items: ${workItems.join(", ")}`);
+  if (createSummary) {
+    await core5.summary.addRaw(`Identified work items: ${(targetUrlPattern ? workItems.map(wrapWithMarkdownLink) : workItems).join(", ")}`, true).write();
+  }
   const primaryWorkItem = workItems[0];
   const resultList = workItems.join(listDelimiter);
   const resultMarkdownList = workItems.map((x) => `- ${x}`).join("\n");
