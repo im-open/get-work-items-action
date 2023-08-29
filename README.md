@@ -138,13 +138,6 @@ jobs:
 
 > See workflow automated test for more examples
 
-### Reusable Workflows
-
-TBD. Reusable workflows that:
-
-1. References this action in transitioning a Jira ticket during a successful deployment.
-2. Verifies a Jira ticket exists and has the correct properties
-
 ## Contributing
 
 When creating new PRs please ensure:

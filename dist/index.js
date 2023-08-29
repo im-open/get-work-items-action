@@ -8293,7 +8293,7 @@ if (token)
   core5.setSecret(token);
 var contextInput = core5.getInput("context");
 var referenceInput = core5.getInput("reference");
-var fallBackToWorkflowContext = core5.getBooleanInput("fallback-to-workflow-context");
+var fallBackToWorkflowContext = core5.getBooleanInput("fallback-to-workflow-context") && !isPullRequest;
 var patternsInput = core5.getMultilineInput("patterns", { trimWhitespace: true, required: true });
 var resolverPrefixInputs = core5.getMultilineInput("resolve-prefixes", { trimWhitespace: true });
 var filterByResolvedKeyword = core5.getBooleanInput("only-resolved");
@@ -8386,9 +8386,9 @@ ${patterns.join("\n")}
   }
   core5.startGroup("Output variables");
   Object.entries({
-    "primary": primaryWorkItem,
+    primary: primaryWorkItem,
     "primary-link": primaryWorkItemLink,
-    "result": workItems,
+    result: workItems,
     "result-list": resultList,
     "result-markdown-list": resultMarkdownList,
     "result-markdown-links": resultMarkdownLinks || resultMarkdownList,
