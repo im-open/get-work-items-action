@@ -115,6 +115,11 @@ inputs:
     required: false
     default: 'true'
 
+  create-summary:
+    description: Add summary notification to runner
+    required: false
+    default: 'false'
+
   fail-on-missing-except-for-labels:
     description: When 'fail-on-missing' enabled, ignore when one of these labels are present on the PR
     required: false

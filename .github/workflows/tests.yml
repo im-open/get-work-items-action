@@ -110,6 +110,7 @@ jobs:
         with:
           include-pr: false
           only-resolved: false
+          create-summary: true
           context: |
             This is a test with XYZ-1234, to see if it finds the work 
             item and removes its duplicates XYZ-1234.

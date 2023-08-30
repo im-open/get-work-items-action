@@ -8300,6 +8300,7 @@ var filterByResolvedKeyword = core5.getBooleanInput("only-resolved");
 var listDelimiter = core5.getInput("list-delimiter", { trimWhitespace: false, required: true });
 var targetUrlPattern = core5.getInput("target-url-pattern");
 var createNotice = core5.getBooleanInput("create-notice");
+var createSummary = core5.getBooleanInput("create-summary");
 var createWarnings = core5.getBooleanInput("create-warnings");
 var failOnError = core5.getBooleanInput("fail-on-error");
 var failOnMissing = core5.getBooleanInput("fail-on-missing");
@@ -8310,6 +8311,9 @@ function getPullRequestOverrideLabels() {
     ({ name }) => name
   ) ?? [];
   return pullRequestLabels.filter((label) => overrideMissingWorkItemLabelInputs.includes(label));
+}
+function wrapWithMarkdownLink(value) {
+  return `[${value}](${targetUrlPattern.replace("{item}", value)})`;
 }
 var workItemsFound = false;
 var workItemsCount = 0;
@@ -8372,17 +8376,25 @@ ${patterns.join("\n")}
   }
   if (createNotice)
     core5.notice(`Identified work items: ${workItems.join(", ")}`);
+  if (createSummary) {
+    await core5.summary.addRaw(
+      `Identified work items: ${(targetUrlPattern ? workItems.map(wrapWithMarkdownLink) : workItems).join(", ")}`,
+      true
+    ).write();
+  }
   const primaryWorkItem = workItems[0];
   const resultList = workItems.join(listDelimiter);
   const resultMarkdownList = workItems.map((x) => `- ${x}`).join("\n");
-  let resultMarkdownLinks, resultMarkdownListLinks;
+  let primaryWorkItemLink, resultMarkdownLinks, resultMarkdownListLinks;
   if (targetUrlPattern) {
-    resultMarkdownLinks = workItems.map((x) => `[${x}](${targetUrlPattern.replace("{item}", x)})`).join(listDelimiter);
-    resultMarkdownListLinks = workItems.map((x) => `- [${x}](${targetUrlPattern.replace("{item}", x)})`).join("\n");
+    primaryWorkItemLink = wrapWithMarkdownLink(primaryWorkItem);
+    resultMarkdownLinks = workItems.map(wrapWithMarkdownLink).join(listDelimiter);
+    resultMarkdownListLinks = workItems.map(wrapWithMarkdownLink).join("\n");
   }
   core5.startGroup("Output variables");
   Object.entries({
     primary: primaryWorkItem,
+    "primary-link": primaryWorkItemLink,
     result: workItems,
     "result-list": resultList,
     "result-markdown-list": resultMarkdownList,
@@ -8397,6 +8409,7 @@ ${patterns.join("\n")}
     core5.startGroup("Output environment variables");
     Object.entries({
       PRIMARY_WORK_ITEM: primaryWorkItem,
+      PRIMARY_WORK_ITEM_LINK: primaryWorkItemLink,
       WORK_ITEM_RESULT: workItems,
       WORK_ITEM_RESULT_LIST: resultList,
       WORK_ITEM_RESULT_MARKDOWN_LIST: resultMarkdownList,

@@ -23,6 +23,7 @@ const listDelimiter = core.getInput('list-delimiter', { trimWhitespace: false, r
 const targetUrlPattern = core.getInput('target-url-pattern');
 
 const createNotice = core.getBooleanInput('create-notice');
+const createSummary = core.getBooleanInput('create-summary');
 const createWarnings = core.getBooleanInput('create-warnings');
 const failOnError = core.getBooleanInput('fail-on-error');
 const failOnMissing = core.getBooleanInput('fail-on-missing');
@@ -42,6 +43,10 @@ function getPullRequestOverrideLabels() {
     ) ?? [];
 
   return pullRequestLabels.filter(label => overrideMissingWorkItemLabelInputs.includes(label));
+}
+
+function wrapWithMarkdownLink(value: string): string {
+  return `[${value}](${targetUrlPattern.replace('{item}', value)})`;
 }
 
 let workItemsFound = false;
@@ -119,26 +124,34 @@ async function run() {
   }
 
   if (createNotice) core.notice(`Identified work items: ${workItems.join(', ')}`);
+  if (createSummary) {
+    await core.summary
+      .addRaw(
+        `Identified work items: ${(targetUrlPattern
+          ? workItems.map(wrapWithMarkdownLink)
+          : workItems
+        ).join(', ')}`,
+        true
+      )
+      .write();
+  }
 
   const primaryWorkItem = workItems[0];
   const resultList = workItems.join(listDelimiter);
   const resultMarkdownList = workItems.map(x => `- ${x}`).join('\n');
 
-  let resultMarkdownLinks, resultMarkdownListLinks;
+  let primaryWorkItemLink, resultMarkdownLinks, resultMarkdownListLinks;
   if (targetUrlPattern) {
-    resultMarkdownLinks = workItems
-      .map(x => `[${x}](${targetUrlPattern.replace('{item}', x)})`)
-      .join(listDelimiter);
-
-    resultMarkdownListLinks = workItems
-      .map(x => `- [${x}](${targetUrlPattern.replace('{item}', x)})`)
-      .join('\n');
+    primaryWorkItemLink = wrapWithMarkdownLink(primaryWorkItem);
+    resultMarkdownLinks = workItems.map(wrapWithMarkdownLink).join(listDelimiter);
+    resultMarkdownListLinks = workItems.map(wrapWithMarkdownLink).join('\n');
   }
 
   core.startGroup('Output variables');
 
   Object.entries({
     primary: primaryWorkItem,
+    'primary-link': primaryWorkItemLink,
     result: workItems,
     'result-list': resultList,
     'result-markdown-list': resultMarkdownList,
@@ -156,6 +169,7 @@ async function run() {
 
     Object.entries({
       PRIMARY_WORK_ITEM: primaryWorkItem,
+      PRIMARY_WORK_ITEM_LINK: primaryWorkItemLink,
       WORK_ITEM_RESULT: workItems,
       WORK_ITEM_RESULT_LIST: resultList,
       WORK_ITEM_RESULT_MARKDOWN_LIST: resultMarkdownList,
