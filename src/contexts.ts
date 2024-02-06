@@ -90,7 +90,7 @@ async function getContextsFromRelease(
   console.info("Tag is also release! Including release's title and body.");
 
   if (release.isDraft || release.isPreRelease) {
-    core.warning(
+    core.info(
       `Release ${reference.short} is draft [${release.isDraft}] or pre-release [${release.isPreRelease}]`
     );
   }
