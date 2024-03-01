@@ -46,7 +46,7 @@
     "@tsconfig/recommended": "^1.0.3",
     "@types/jest": "^29.5.12",
     "@typescript-eslint/eslint-plugin": "^6.21",
-    "@typescript-eslint/parser": "^6.21",
+    "@typescript-eslint/parser": "^7.1",
     "babel-jest": "^29.7",
     "esbuild": "^0.20",
     "eslint": "^8.56",
