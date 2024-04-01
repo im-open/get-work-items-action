@@ -39,7 +39,7 @@
     "@actions/github": "^6.0.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.23",
+    "@babel/core": "^7.24",
     "@babel/preset-env": "^7.23",
     "@babel/preset-typescript": "^7.23",
     "@octokit/webhooks-definitions": "^3.67.3",
