@@ -117,9 +117,11 @@ async function run() {
 
   if (!workItemsFound) {
     const message = 'No work items found in context!';
-    failOnMissing && !hasOverrideMissingLabels
-      ? core.setFailed(message)
-      : createWarnings && core.warning(message);
+    if (failOnMissing && !hasOverrideMissingLabels) {
+      core.setFailed(message);
+    } else if (createWarnings) {
+      core.warning(message);
+    }
     return;
   }
 
