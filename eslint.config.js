@@ -1,3 +1,5 @@
+// ESLint flat config (eslint.config.js) - required by ESLint 9+
+// Replaces the legacy .eslintrc.js + .eslintignore format
 const tsPlugin = require('@typescript-eslint/eslint-plugin');
 const tsParser = require('@typescript-eslint/parser');
 const eslintJs = require('@eslint/js');
