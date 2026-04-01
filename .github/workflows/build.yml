@@ -89,14 +89,14 @@ jobs:
       # If inners of the dist directory were different than expected, upload the expected version as an artifact
       - name: Upload artifact
         if: failure() && steps.compare-changes.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: ./dist
 
       - name: Upload readme
         if: failure() && steps.compare-changes.outcome == 'failure'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: readme.md
           path: ./readme.md
