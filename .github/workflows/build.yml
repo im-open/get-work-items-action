@@ -51,7 +51,7 @@ jobs:
       - name: Get the next version for the readme if there are code changes to the action
         if: steps.action-code.outputs.HAS_CHANGES == 'true'
         id: version
-        uses: im-open/git-version-lite@v3
+        uses: im-open/git-version-lite@v4
         with:
           default-release-type: major
 
